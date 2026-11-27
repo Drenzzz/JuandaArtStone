@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CoverPicker } from "../../../components/admin/media/cover-picker";
 import { PageWrapper } from "../../../components/admin/page-wrapper";
 import { Button } from "../../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
@@ -224,6 +225,19 @@ export default function Page() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <CoverPicker
+                    label="Logo Bisnis"
+                    mediaId={logoMediaId}
+                    onChange={setLogoMediaId}
+                  />
+                  <CoverPicker
+                    label="Favicon Situs"
+                    mediaId={faviconMediaId}
+                    onChange={setFaviconMediaId}
                   />
                 </div>
 

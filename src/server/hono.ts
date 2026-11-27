@@ -8,6 +8,7 @@ import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
 import { createAdminCategoriesRouter } from "./routes/admin/categories";
 import { createAdminCoreRouter, requireAdminHonoAuth } from "./routes/admin/core";
 import { createAdminInquiriesRouter } from "./routes/admin/inquiries";
+import { createAdminMediaRouter, createAdminUploadsRouter } from "./routes/admin/media";
 import { createAdminSettingsRouter } from "./routes/admin/settings";
 import { registerSeoRoutes } from "./seo-routes";
 
@@ -54,6 +55,8 @@ function getApp() {
 
   // Route konkret Hono wajib didaftarkan SETELAH vike(app) (@vikejs/hono assertNoRouteBefore)
   app.use("/api/v1/admin/*", requireAdminHonoAuth);
+  app.route("/api/v1/admin/uploads", createAdminUploadsRouter());
+  app.route("/api/v1/admin/media", createAdminMediaRouter());
   app.route("/api/v1/admin/categories", createAdminCategoriesRouter());
   app.route("/api/v1/admin/settings", createAdminSettingsRouter());
   app.route("/api/v1/admin/inquiries", createAdminInquiriesRouter());
