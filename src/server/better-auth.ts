@@ -25,6 +25,13 @@ export function getAuthConfig(runtime?: RuntimeAdapter): BetterAuthOptions {
     database: getDatabase(runtime),
     emailAndPassword: {
       enabled: true,
+      disableSignUp: true,
+      minPasswordLength: 12,
+    },
+    advanced: {
+      ipAddress: {
+        ipAddressHeaders: ["x-forwarded-for", "x-real-ip"],
+      },
     },
     // Extra origins allowed to call the auth API (e.g. dev on another port).
     // Comma-separated via TRUSTED_ORIGINS.
