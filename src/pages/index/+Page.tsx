@@ -1,84 +1,84 @@
-import { IconChartBar, IconDatabase, IconLock } from "@tabler/icons-react";
-import { Badge } from "../../components/ui/badge";
-import { buttonVariants } from "../../components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { IconArrowRight, IconBrandWhatsapp } from "@tabler/icons-react";
 import { cn } from "cn";
-import logoUrl from "../../assets/logo.svg";
-
-const features = [
-  {
-    Icon: IconLock,
-    title: "Email authentication",
-    description: "Sign up, log in, and sessions — powered by Better Auth with a Drizzle Postgres store.",
-  },
-  {
-    Icon: IconChartBar,
-    title: "Dashboard included",
-    description: "Sidebar, charts, and data tables from shadcn/ui blocks, ready to extend.",
-  },
-  {
-    Icon: IconDatabase,
-    title: "SSR + database",
-    description: "Vike server rendering with Hono and Drizzle. Data loads on the server, hydrates on the client.",
-  },
-];
+import { useData } from "vike-react/useData";
+import { GuestShell } from "../../components/guest/layout/guest-shell";
+import { CollectionAccordion } from "../../components/sections/collection-accordion";
+import { FeaturedProductsSection } from "../../components/sections/featured-products-section";
+import { FeaturesSection } from "../../components/sections/features-section";
+import { HeroSection } from "../../components/sections/hero-section";
+import { LatestContentSection } from "../../components/sections/latest-content-section";
+import { buttonVariants } from "../../components/ui/button";
+import { mediaUrl } from "../../lib/cdn";
+import { t } from "../../lib/messages/id";
+import { buildGeneralWhatsappMessage, buildWhatsappUrl } from "../../lib/whatsapp";
+import type { data } from "./+data";
 
 export default function Page() {
-  return (
-    <div className="flex min-h-screen flex-col">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between p-5">
-        <a href="/" className="flex items-center gap-2">
-          <img src={logoUrl} height={32} width={32} alt="logo" />
-          <span className="font-heading text-lg font-semibold tracking-tight">My Vike app</span>
-        </a>
-        <nav className="flex items-center gap-2">
-          <a href="/login" className={cn(buttonVariants({ variant: "ghost" }))}>
-            Log in
-          </a>
-          <a href="/signup" className={cn(buttonVariants({ variant: "default" }))}>
-            Get started
-          </a>
-        </nav>
-      </header>
+  const { settings, categories, featuredProducts, latestProjects, latestArticles } =
+    useData<Awaited<ReturnType<typeof data>>>();
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-12 p-5 py-16">
-        <div className="flex max-w-2xl flex-col items-start gap-5">
-          <Badge>Template</Badge>
-          <h1 className="font-heading text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Start your app from here, not from zero
-          </h1>
-          <p className="text-lg text-muted-foreground text-balance">
-            Landing page, authentication, and dashboard — already wired with Vike, Hono, Drizzle,
-            and shadcn/ui.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <a href="/signup" className={cn(buttonVariants({ variant: "default", size: "lg" }))}>
-              Create account
-            </a>
-            <a href="/dashboard" className={cn(buttonVariants({ variant: "outline", size: "lg" }))}>
-              Open dashboard
+  const heroImageUrl =
+    featuredProducts[0]?.primaryImage
+      ? mediaUrl(featuredProducts[0].primaryImage, 1600)
+      : categories[0]?.image
+        ? mediaUrl(categories[0].image, 1600)
+        : null;
+
+  const waHref = buildWhatsappUrl(
+    settings.whatsappNumber,
+    buildGeneralWhatsappMessage(settings.whatsappMessage),
+  );
+
+  return (
+    <GuestShell settings={settings} overDarkHero>
+      <HeroSection
+        heroImageUrl={heroImageUrl}
+        whatsappNumber={settings.whatsappNumber}
+        whatsappMessage={settings.whatsappMessage}
+      />
+      <CollectionAccordion categories={categories} />
+      <FeaturedProductsSection products={featuredProducts} />
+      <FeaturesSection />
+      <LatestContentSection projects={latestProjects} articles={latestArticles} />
+
+      <section className="bg-accent py-20 md:py-28">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-4 md:grid-cols-12 md:items-center md:px-8">
+          <div className="md:col-span-8">
+            <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-5xl">
+              {t("home.closingTitle")}
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/80">
+              {t("home.closingSubtitle")}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">
+            {waHref && (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "default", size: "lg" }),
+                  "min-h-11 rounded-none px-6",
+                )}
+              >
+                <IconBrandWhatsapp className="size-4" />
+                {t("common.askWhatsapp")}
+              </a>
+            )}
+            <a
+              href="/contact"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "min-h-11 rounded-none px-6",
+              )}
+            >
+              {t("nav.contact")}
+              <IconArrowRight className="size-4" />
             </a>
           </div>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
-          {features.map(({ Icon, title, description }) => (
-            <Card key={title}>
-              <CardHeader>
-                <div className="mb-2 flex size-10 items-center justify-center rounded-xl bg-muted">
-                  <Icon className="size-5" />
-                </div>
-                <CardTitle>{title}</CardTitle>
-                <CardDescription>{description}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      </main>
-
-      <footer className="mx-auto w-full max-w-5xl p-5 text-sm text-muted-foreground">
-        Built with Vike, Hono, Drizzle, Better Auth, and shadcn/ui.
-      </footer>
-    </div>
+      </section>
+    </GuestShell>
   );
 }
