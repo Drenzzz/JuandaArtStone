@@ -21,10 +21,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <MotionConfig reducedMotion="user">
         <div
           data-surface="admin"
-          className="min-h-[100dvh] bg-muted/40 font-sans text-foreground"
+          className="min-h-[100dvh] bg-background font-sans text-foreground"
         >
           <AdminNavbar />
-          <main className="w-full px-4 py-6 lg:px-6">{children}</main>
+          <main className="min-h-[calc(100dvh-3.5rem)] w-full bg-muted/25 px-4 py-6 lg:px-6">
+            {children}
+          </main>
         </div>
       </MotionConfig>
     </QueryClientProvider>

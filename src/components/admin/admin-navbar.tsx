@@ -40,7 +40,7 @@ export function AdminNavbar() {
   const pageContext = usePageContext();
   const pathname = pageContext.urlPathname;
   const user = pageContext.user as { name?: string; email?: string; role?: string } | null;
-  const { theme, setTheme } = useAdminTheme();
+  const { resolvedTheme, toggleTheme } = useAdminTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const { data: stats } = useQuery({
@@ -124,11 +124,12 @@ export function AdminNavbar() {
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
+              className="size-9 cursor-pointer"
               aria-label="Ubah tema"
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              onClick={toggleTheme}
             >
-              {theme === "dark" ? <IconSun className="size-4" /> : <IconMoon className="size-4" />}
+              {resolvedTheme === "dark" ? <IconSun className="size-4" /> : <IconMoon className="size-4" />}
             </Button>
 
             <DropdownMenu>

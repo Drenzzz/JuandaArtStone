@@ -104,58 +104,60 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/* Admin preset bcwU scoped light (08 §2: nova, neutral, Manrope, radius medium) */
+/* Admin surface: disinkronkan dengan palet Warm Terracotta & Stone Moss + font Manrope */
 [data-surface="admin"] {
+  color-scheme: light;
   --font-sans: "Manrope Variable", sans-serif;
   --font-heading: "Manrope Variable", sans-serif;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: hsl(38 24% 96%);
+  --foreground: hsl(24 14% 10%);
+  --card: hsl(38 30% 99%);
+  --card-foreground: hsl(24 14% 10%);
+  --popover: hsl(38 30% 99%);
+  --popover-foreground: hsl(24 14% 10%);
+  --primary: hsl(28 35% 32%);
+  --primary-foreground: hsl(45 30% 96%);
+  --secondary: hsl(95 25% 32%);
+  --secondary-foreground: hsl(38 28% 96%);
+  --muted: hsl(33 18% 91%);
+  --muted-foreground: hsl(28 10% 42%);
+  --accent: hsl(35 28% 90%);
+  --accent-foreground: hsl(24 14% 12%);
+  --destructive: hsl(0 72% 51%);
+  --border: hsl(30 14% 85%);
+  --input: hsl(30 14% 83%);
+  --ring: hsl(28 35% 32% / 0.55);
   --radius: 0.5rem;
 }
 
 /* Dark mode terisolasi khusus surface admin (08 §6: forcedTheme="light" di publik) */
 [data-surface="admin"].dark,
 .dark [data-surface="admin"] {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: hsl(24 12% 9%);
+  --foreground: hsl(36 24% 94%);
+  --card: hsl(24 11% 13%);
+  --card-foreground: hsl(36 24% 94%);
+  --popover: hsl(24 11% 14%);
+  --popover-foreground: hsl(36 24% 94%);
+  --primary: hsl(30 42% 54%);
+  --primary-foreground: hsl(24 16% 10%);
+  --secondary: hsl(95 24% 40%);
+  --secondary-foreground: hsl(38 28% 96%);
+  --muted: hsl(24 10% 18%);
+  --muted-foreground: hsl(30 10% 66%);
+  --accent: hsl(28 18% 20%);
+  --accent-foreground: hsl(36 24% 94%);
+  --destructive: hsl(0 70% 58%);
+  --border: hsl(28 10% 22%);
+  --input: hsl(28 10% 24%);
+  --ring: hsl(30 42% 54% / 0.6);
+  --sidebar: hsl(24 11% 13%);
+  --sidebar-foreground: hsl(36 24% 94%);
+  --sidebar-primary: hsl(30 42% 54%);
+  --sidebar-primary-foreground: hsl(24 16% 10%);
+  --sidebar-accent: hsl(28 18% 20%);
+  --sidebar-accent-foreground: hsl(36 24% 94%);
+  --sidebar-border: hsl(28 10% 22%);
+  --sidebar-ring: hsl(30 42% 54% / 0.6);
 }
