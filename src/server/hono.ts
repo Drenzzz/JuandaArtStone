@@ -5,7 +5,10 @@ import { securityHeadersMiddleware } from "./csp";
 import { csrfMiddleware } from "./csrf";
 import { dbMiddleware } from "./db-middleware";
 import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
+import { createAdminCategoriesRouter } from "./routes/admin/categories";
 import { createAdminCoreRouter, requireAdminHonoAuth } from "./routes/admin/core";
+import { createAdminInquiriesRouter } from "./routes/admin/inquiries";
+import { createAdminSettingsRouter } from "./routes/admin/settings";
 import { registerSeoRoutes } from "./seo-routes";
 
 function getApp() {
@@ -51,6 +54,9 @@ function getApp() {
 
   // Route konkret Hono wajib didaftarkan SETELAH vike(app) (@vikejs/hono assertNoRouteBefore)
   app.use("/api/v1/admin/*", requireAdminHonoAuth);
+  app.route("/api/v1/admin/categories", createAdminCategoriesRouter());
+  app.route("/api/v1/admin/settings", createAdminSettingsRouter());
+  app.route("/api/v1/admin/inquiries", createAdminInquiriesRouter());
   app.route("/api/v1/admin", createAdminCoreRouter());
   registerSeoRoutes(app);
 
