@@ -114,4 +114,32 @@ describe("Phase 7-9 Admin API & Public SEO Verification", () => {
     });
     expect(tooBig.success).toBe(false);
   });
+
+  // TEST-016: Bulk endpoint enforces auth (401) and CSRF (403)
+  it("TEST-016: protects bulk content endpoint with 401 auth and 403 CSRF", async () => {
+    const unauthWithCsrf = await app.fetch(
+      new Request("http://localhost:4422/api/v1/admin/products/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: "csrf_token=test-csrf-token",
+          "X-CSRF-Token": "test-csrf-token",
+        },
+        body: JSON.stringify({ ids: ["id-1"], action: "publish" }),
+      }),
+    );
+    expect(unauthWithCsrf.status).toBe(401);
+
+    const forged = await app.fetch(
+      new Request("http://localhost:4422/api/v1/admin/products/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://evil.example",
+        },
+        body: JSON.stringify({ ids: ["id-1"], action: "publish" }),
+      }),
+    );
+    expect(forged.status).toBe(403);
+  });
 });

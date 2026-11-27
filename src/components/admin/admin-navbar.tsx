@@ -87,10 +87,6 @@ export function AdminNavbar() {
                 Juanda Art Stone
               </span>
             </a>
-            <span className="hidden h-4 w-px bg-border sm:inline-block" aria-hidden="true" />
-            <span className="hidden rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-primary sm:inline-block">
-              CMS
-            </span>
           </div>
 
           <LayoutGroup id="admin-nav">

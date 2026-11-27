@@ -72,7 +72,11 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
       if (q) conds.push(sql`${products.name} ILIKE ${`%${q}%`}`);
       const where = and(...conds);
 
-      const [rows, [{ total }]] = await Promise.all([
+      const countConds: Array<ReturnType<typeof eq>> = [];
+      if (categoryId) countConds.push(eq(products.categoryId, categoryId));
+      if (q) countConds.push(sql`${products.name} ILIKE ${`%${q}%`}`);
+
+      const [rows, [{ total }], statusCountRows] = await Promise.all([
         db
           .select({
             id: products.id,
@@ -104,9 +108,19 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
           .limit(limit)
           .offset(offset),
         db.select({ total: sql<number>`count(*)::int` }).from(products).where(where),
+        db
+          .select({
+            all: sql<number>`count(*) filter (where ${products.deletedAt} is null)::int`,
+            published: sql<number>`count(*) filter (where ${products.deletedAt} is null and ${products.status} = 'published')::int`,
+            draft: sql<number>`count(*) filter (where ${products.deletedAt} is null and ${products.status} = 'draft')::int`,
+            trashed: sql<number>`count(*) filter (where ${products.deletedAt} is not null)::int`,
+          })
+          .from(products)
+          .where(countConds.length > 0 ? and(...countConds) : undefined),
       ]);
 
       const thumbMap = new Map<string, string>();
+      const imageCountMap = new Map<string, number>();
       if (rows.length > 0) {
         const imgs = await db
           .select({
@@ -121,15 +135,22 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
           .where(inArray(productImages.productId, rows.map((r) => r.id)))
           .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder));
         for (const im of imgs) {
+          imageCountMap.set(im.productId, (imageCountMap.get(im.productId) ?? 0) + 1);
           if (!thumbMap.has(im.productId)) {
-            thumbMap.set(im.productId, mediaUrl(im, 400));
+            thumbMap.set(im.productId, mediaUrl(im, 800));
           }
         }
       }
 
+      const counts = statusCountRows[0] ?? { all: 0, published: 0, draft: 0, trashed: 0 };
+
       return c.json({
-        data: rows.map((r) => ({ ...r, thumbUrl: thumbMap.get(r.id) ?? null })),
-        meta: { page, limit, total, hasNext: offset + rows.length < total },
+        data: rows.map((r) => ({
+          ...r,
+          thumbUrl: thumbMap.get(r.id) ?? null,
+          imageCount: imageCountMap.get(r.id) ?? 0,
+        })),
+        meta: { page, limit, total, hasNext: offset + rows.length < total, counts },
       });
     }
 
@@ -927,6 +948,83 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
 
     await db.delete(imgTable).where(and(eq(imgTable.id, imageId), eq(fkCol, id)));
     return c.json({ data: { deleted: true } });
+  });
+
+  router.post("/bulk", async (c) => {
+    const kind = parseKind(c.req.param("kind") ?? "");
+    if (!kind) return c.json({ error: { code: "NOT_FOUND", message: "Tipe konten tidak valid" } }, 404);
+
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: { code: "VALIDATION_ERROR", message: "Body JSON tidak valid" } }, 422);
+    }
+
+    const bulkSchema = z.object({
+      ids: z.array(z.string().min(1)).min(1).max(50),
+      action: z.enum(["publish", "draft", "trash", "restore", "delete_permanent"]),
+    });
+    const parsed = bulkSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Payload batch tidak valid",
+            details: parsed.error.flatten().fieldErrors,
+          },
+        },
+        422,
+      );
+    }
+
+    const { ids, action } = parsed.data;
+    const db = dbPostgres();
+    const table = kind === "products" ? products : kind === "articles" ? articles : projects;
+    const now = new Date();
+
+    const affected = await db.transaction(async (tx) => {
+      if (action === "delete_permanent") {
+        const deleted = await tx
+          .delete(table)
+          .where(inArray(table.id, ids))
+          .returning({ id: table.id });
+        return deleted.length;
+      }
+
+      if (action === "trash") {
+        const updated = await tx
+          .update(table)
+          .set({ deletedAt: now, updatedAt: now })
+          .where(and(inArray(table.id, ids), isNull(table.deletedAt)))
+          .returning({ id: table.id });
+        return updated.length;
+      }
+
+      if (action === "restore") {
+        const updated = await tx
+          .update(table)
+          .set({ deletedAt: null, status: "draft", updatedAt: now })
+          .where(and(inArray(table.id, ids), isNotNull(table.deletedAt)))
+          .returning({ id: table.id });
+        return updated.length;
+      }
+
+      const nextStatus = action === "publish" ? "published" : "draft";
+      const updated = await tx
+        .update(table)
+        .set({
+          status: nextStatus,
+          ...(nextStatus === "published" ? { publishedAt: now } : {}),
+          updatedAt: now,
+        })
+        .where(and(inArray(table.id, ids), isNull(table.deletedAt)))
+        .returning({ id: table.id });
+      return updated.length;
+    });
+
+    return c.json({ data: { affected, action } });
   });
 
   return router;
