@@ -9,12 +9,15 @@ import {
 import vike from "@vikejs/hono";
 import { Hono } from "hono";
 
+import { cspMiddleware } from "./csp";
+
 function getApp() {
   const app = new Hono();
 
   vike(app, [
     // Make database available in Context as `context.db`
     dbMiddleware,
+    cspMiddleware,
     // Append Better Auth user to context
     betterAuthSessionMiddleware,
     // Better Auth route. See https://better-auth.com/docs/installation
