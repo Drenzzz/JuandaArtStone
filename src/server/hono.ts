@@ -6,6 +6,7 @@ import { csrfMiddleware } from "./csrf";
 import { dbMiddleware } from "./db-middleware";
 import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
 import { createAdminCategoriesRouter } from "./routes/admin/categories";
+import { createAdminContentRouter } from "./routes/admin/content";
 import { createAdminCoreRouter, requireAdminHonoAuth } from "./routes/admin/core";
 import { createAdminInquiriesRouter } from "./routes/admin/inquiries";
 import { createAdminMediaRouter, createAdminUploadsRouter } from "./routes/admin/media";
@@ -61,6 +62,7 @@ function getApp() {
   app.route("/api/v1/admin/settings", createAdminSettingsRouter());
   app.route("/api/v1/admin/inquiries", createAdminInquiriesRouter());
   app.route("/api/v1/admin", createAdminCoreRouter());
+  app.route("/api/v1/admin/:kind", createAdminContentRouter());
   registerSeoRoutes(app);
 
   return app;
