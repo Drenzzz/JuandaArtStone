@@ -5,6 +5,8 @@ import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  server: { port: 4422, strictPort: true },
+  preview: { port: 4422, strictPort: true },
   plugins: [vike(), react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
   resolve: {
     alias: {

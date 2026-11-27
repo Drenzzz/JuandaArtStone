@@ -1,11 +1,11 @@
 {
   "name": "juanda-art-stone",
   "scripts": {
-    "dev": "vike dev",
+    "dev": "vike dev --port 4422",
     "build": "vike build",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
-    "preview": "vike build && vike preview",
+    "preview": "vike build && vike preview --port 4422",
     "drizzle:generate": "drizzle-kit generate",
     "drizzle:migrate": "drizzle-kit migrate",
     "drizzle:studio": "drizzle-kit studio",

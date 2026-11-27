@@ -23,20 +23,20 @@ cp .env.example .env   # fill in DATABASE_URL + BETTER_AUTH_SECRET (generate: bu
 bun install
 bun run drizzle:migrate
 bun run db:seed        # optional example products
-bun run dev            # → http://localhost:3000
+bun run dev            # → http://localhost:4422
 ```
 
 ### Docker (alternative)
 
 ```sh
-docker compose up --build   # → http://localhost:3000 (migrations applied automatically)
+docker compose up --build   # → http://localhost:4422 (migrations applied automatically)
 ```
 
 ## Scripts
 
 | Command | Description |
 |---|---|
-| `bun run dev` | Vike dev server (default port 3000) |
+| `bun run dev` | Vike dev server (default port 4422) |
 | `bun run build` / `bun run prod` | Production build / run built server |
 | `bun run lint` | oxlint (type-aware, must be 0 errors) |
 | `bunx tsc --noEmit` | Typecheck |
@@ -72,7 +72,7 @@ src/
 │   ├── queries/      # Type-safe query functions per entity
 │   └── migrations/   # Versioned SQL (never edit applied files)
 ├── lib/              # auth-client.ts (useSession/signIn/signUp/signOut) · form.ts · utils.ts
-└── +server.ts        # Server entry (PORT env, default 3000)
+└── +server.ts        # Server entry (PORT env, default 4422)
 ```
 
 ## Routes
@@ -92,9 +92,9 @@ src/
 |---|---|
 | `DATABASE_URL` | Postgres connection string |
 | `BETTER_AUTH_SECRET` | Auth signing secret (`bunx @better-auth/cli secret`) |
-| `BETTER_AUTH_URL` | Canonical app URL (default `http://localhost:3000`) |
+| `BETTER_AUTH_URL` | Canonical app URL (default `http://localhost:4422`) |
 | `TRUSTED_ORIGINS` | Comma-separated extra origins allowed to call the auth API (e.g. dev on another port) |
-| `PORT` | Server port (default 3000) |
+| `PORT` | Server port (default 4422) |
 | `POSTGRES_PASSWORD` / `POSTGRES_DB` | Used by `docker-compose.yml` for the `db` service |
 | `PUBLIC_ENV__GOOGLE_ANALYTICS` | Optional GA measurement ID (client-exposed) |
 
