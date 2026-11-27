@@ -50,14 +50,14 @@ describe("HTTP security & SEO integration (TEST-001..TEST-006)", () => {
     const blockedJson = (await blockedInquiry.json()) as { error: { code: string } };
     expect(blockedJson.error.code).toBe("CSRF_FAILED");
 
-    const blockedProduct = await app.fetch(
-      new Request("http://localhost:4422/api/products", {
+    const blockedAdmin = await app.fetch(
+      new Request("http://localhost:4422/api/v1/admin/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       }),
     );
-    expect(blockedProduct.status).toBe(403);
+    expect(blockedAdmin.status).toBe(403);
 
     // Mutasi /api/auth/* tidak diblokir oleh csrfMiddleware (bukan 403 CSRF_FAILED)
     const authRes = await app.fetch(
@@ -72,7 +72,7 @@ describe("HTTP security & SEO integration (TEST-001..TEST-006)", () => {
 
   test("TEST-003: cookie better-auth palsu ditolak 401 UNAUTHORIZED", async () => {
     const res = await app.fetch(
-      new Request("http://localhost:4422/api/products", {
+      new Request("http://localhost:4422/api/v1/admin/ping", {
         method: "GET",
         headers: { cookie: "better-auth.session_token=spoofed-fake-token" },
       }),

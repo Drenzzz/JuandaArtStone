@@ -4,13 +4,8 @@ import { betterAuthHandler, betterAuthSessionMiddleware } from "./better-auth-ha
 import { securityHeadersMiddleware } from "./csp";
 import { csrfMiddleware } from "./csrf";
 import { dbMiddleware } from "./db-middleware";
-import {
-  createProductHandler,
-  deleteProductHandler,
-  listProductsHandler,
-  updateProductHandler,
-} from "./products";
 import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
+import { createAdminCoreRouter, requireAdminHonoAuth } from "./routes/admin/core";
 import { registerSeoRoutes } from "./seo-routes";
 
 function getApp() {
@@ -49,16 +44,14 @@ function getApp() {
     betterAuthSessionMiddleware,
     // Better Auth route. See https://better-auth.com/docs/installation
     betterAuthHandler,
-    listProductsHandler,
-    createProductHandler,
-    updateProductHandler,
-    deleteProductHandler,
     healthHandler,
     csrfHandler,
     createInquiryHandler,
   ]);
 
   // Route konkret Hono wajib didaftarkan SETELAH vike(app) (@vikejs/hono assertNoRouteBefore)
+  app.use("/api/v1/admin/*", requireAdminHonoAuth);
+  app.route("/api/v1/admin", createAdminCoreRouter());
   registerSeoRoutes(app);
 
   return app;
