@@ -11,6 +11,7 @@ import {
   updateProductHandler,
 } from "./products";
 import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
+import { registerSeoRoutes } from "./seo-routes";
 
 function getApp() {
   const app = new Hono();
@@ -34,6 +35,9 @@ function getApp() {
     csrfHandler,
     createInquiryHandler,
   ]);
+
+  // Route konkret Hono wajib didaftarkan SETELAH vike(app) (@vikejs/hono assertNoRouteBefore)
+  registerSeoRoutes(app);
 
   return app;
 }
