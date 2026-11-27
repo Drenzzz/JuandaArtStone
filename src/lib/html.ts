@@ -1,7 +1,7 @@
 import sanitize from "sanitize-html";
 
 const ALLOWED_TAGS = [
-  "p", "br", "strong", "em", "u", "s", "blockquote", "code", "pre", "a",
+  "p", "br", "hr", "strong", "em", "u", "s", "blockquote", "code", "pre", "a",
   "ul", "ol", "li", "h1", "h2", "h3", "h4", "img",
 ];
 
