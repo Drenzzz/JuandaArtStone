@@ -6,8 +6,10 @@ import vikeReact from "vike-react/config";
 
 const config: Config = {
   // https://vike.dev/head-tags
-  title: "My Vike App",
-  description: "Demo showcasing Vike",
+  lang: "id",
+  title: "Juanda Art Stone — Katalog Batu Alam Arsitektural",
+  description:
+    "Katalog batu alam arsitektural: andesit, marmer, granit, dan palimanan pilihan dengan konsultasi langsung melalui WhatsApp.",
 
   passToClient: ["user"],
   extends: [vikeReact],
