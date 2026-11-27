@@ -5,6 +5,7 @@ import { CoverPicker } from "../../../components/admin/media/cover-picker";
 import { PageWrapper } from "../../../components/admin/page-wrapper";
 import { AccountSettingsSection } from "../../../components/admin/settings/account-settings-section";
 import { BusinessPreviewCard } from "../../../components/admin/settings/business-preview-card";
+import { OpeningHoursPicker } from "../../../components/admin/settings/opening-hours-picker";
 import { Button } from "../../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Input } from "../../../components/ui/input";
@@ -226,32 +227,23 @@ export default function Page() {
                     <p className="text-sm text-muted-foreground">Memuat pengaturan...</p>
                   ) : (
                     <>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-1.5">
-                          <Label htmlFor="set-wa">Nomor WhatsApp</Label>
-                          <Input
-                            id="set-wa"
-                            value={whatsappNumber}
-                            onChange={(e) => setWhatsappNumber(e.target.value)}
-                            placeholder="081234567890"
-                            required
-                          />
-                          {whatsappNumber && (
-                            <p className="text-xs text-muted-foreground tabular-nums">
-                              Format tersimpan: {normalizeWhatsappNumber(whatsappNumber)}
-                            </p>
-                          )}
-                        </div>
-                        <div className="grid gap-1.5">
-                          <Label htmlFor="set-hours">Jam Operasional</Label>
-                          <Input
-                            id="set-hours"
-                            value={openingHours}
-                            onChange={(e) => setOpeningHours(e.target.value)}
-                            placeholder="Senin - Sabtu, 08.00 - 17.00"
-                          />
-                        </div>
+                      <div className="grid gap-1.5">
+                        <Label htmlFor="set-wa">Nomor WhatsApp</Label>
+                        <Input
+                          id="set-wa"
+                          value={whatsappNumber}
+                          onChange={(e) => setWhatsappNumber(e.target.value)}
+                          placeholder="081234567890"
+                          required
+                        />
+                        {whatsappNumber && (
+                          <p className="text-xs text-muted-foreground tabular-nums">
+                            Format tersimpan: {normalizeWhatsappNumber(whatsappNumber)}
+                          </p>
+                        )}
                       </div>
+
+                      <OpeningHoursPicker value={openingHours} onChange={setOpeningHours} />
 
                       <div className="grid gap-1.5">
                         <Label htmlFor="set-wa-msg">Pesan Default WhatsApp</Label>
