@@ -1,7 +1,7 @@
 import { AppSidebar } from "../../components/app-sidebar";
 import { SiteHeader } from "../../components/site-header";
 import { SidebarInset, SidebarProvider } from "../../components/ui/sidebar";
-import { Toaster } from "../../components/ui/sonner";
+import { Toaster } from "../../components/ui/toast";
 import { TooltipProvider } from "../../components/ui/tooltip";
 
 export default function Layout({ children }: { children: React.ReactNode }) {

@@ -18,5 +18,5 @@ COPY --from=build /app/src/database ./src/database
 COPY --from=build /app/src/server/load.ts ./src/server/load.ts
 COPY entrypoint.sh ./entrypoint.sh
 RUN chmod +x ./entrypoint.sh
-EXPOSE 3000
+EXPOSE 4422
 CMD ["./entrypoint.sh"]

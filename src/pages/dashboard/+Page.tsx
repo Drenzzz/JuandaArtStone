@@ -1,7 +1,5 @@
-import { ChartAreaInteractive } from "../../components/chart-area-interactive";
-import { DataTable } from "../../components/data-table";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { SectionCards } from "../../components/section-cards";
-import data from "./data.json";
 
 export default function Page() {
   return (
@@ -10,9 +8,16 @@ export default function Page() {
         <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
           <SectionCards />
           <div className="px-4 lg:px-6">
-            <ChartAreaInteractive />
+            <Card>
+              <CardHeader>
+                <CardTitle>Dashboard Juanda Art Stone</CardTitle>
+                <CardDescription>Overview dibangun pada Fase 7._placeholder ini menjaga build tetap hijau tanpa demo spec.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">Angka dashboard (FR-A04) diimplementasikan pada Fase 7 dengan endpoint GET /api/v1/admin/stats.</p>
+              </CardContent>
+            </Card>
           </div>
-          <DataTable data={data} />
         </div>
       </div>
     </div>

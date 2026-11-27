@@ -4,12 +4,12 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000"
+      - "4422:4422"
     env_file:
       - .env
     environment:
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-my-app}
-      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:4422
     depends_on:
       db:
         condition: service_healthy
