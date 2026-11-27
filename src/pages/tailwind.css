@@ -5,7 +5,7 @@
 @import "@fontsource-variable/fraunces";
 @import "@fontsource-variable/manrope";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-surface="admin"].dark *, .dark [data-surface="admin"] *, [data-surface="admin"].dark));
 
 @layer base {
   * {
@@ -13,246 +13,149 @@
   }
   body {
     @apply bg-background text-foreground;
+    position: relative;
   }
   html {
     @apply font-sans;
   }
+  .root {
+    isolation: isolate;
+  }
 }
 
 @theme inline {
-
   --font-heading: var(--font-sans);
-
-  --font-sans: 'Onest Variable', sans-serif;
+  --font-sans: "Onest Variable", sans-serif;
+  --font-serif: "Fraunces Variable", Georgia, serif;
 
   --color-sidebar-ring: var(--sidebar-ring);
-
   --color-sidebar-border: var(--sidebar-border);
-
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-
   --color-sidebar-accent: var(--sidebar-accent);
-
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-
   --color-sidebar-primary: var(--sidebar-primary);
-
   --color-sidebar-foreground: var(--sidebar-foreground);
-
   --color-sidebar: var(--sidebar);
-
   --color-chart-5: var(--chart-5);
-
   --color-chart-4: var(--chart-4);
-
   --color-chart-3: var(--chart-3);
-
   --color-chart-2: var(--chart-2);
-
   --color-chart-1: var(--chart-1);
-
   --color-ring: var(--ring);
-
   --color-input: var(--input);
-
   --color-border: var(--border);
-
   --color-destructive: var(--destructive);
-
   --color-accent-foreground: var(--accent-foreground);
-
   --color-accent: var(--accent);
-
   --color-muted-foreground: var(--muted-foreground);
-
   --color-muted: var(--muted);
-
   --color-secondary-foreground: var(--secondary-foreground);
-
   --color-secondary: var(--secondary);
-
   --color-primary-foreground: var(--primary-foreground);
-
   --color-primary: var(--primary);
-
   --color-popover-foreground: var(--popover-foreground);
-
   --color-popover: var(--popover);
-
   --color-card-foreground: var(--card-foreground);
-
   --color-card: var(--card);
-
   --color-foreground: var(--foreground);
-
   --color-background: var(--background);
-
   --radius-sm: calc(var(--radius) * 0.6);
-
   --radius-md: calc(var(--radius) * 0.8);
-
   --radius-lg: var(--radius);
-
   --radius-xl: calc(var(--radius) * 1.4);
-
   --radius-2xl: calc(var(--radius) * 1.8);
-
   --radius-3xl: calc(var(--radius) * 2.2);
-
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Token Website Publik (Light :root, 08 §2: Warm Terracotta & Stone Moss) */
 :root {
-
-  --background: oklch(0.96 0.02 70); /* #F6F1E8 hsl(38 28% 96%) */
-
-  --foreground: oklch(0.18 0.02 30); /* #171210 hsl(24 14% 8%) */
-
-  --card: oklch(0.98 0.01 75); /* #FBF8F3 */
-
-  --card-foreground: oklch(0.145 0 0);
-
-  --popover: oklch(1 0 0);
-
-  --popover-foreground: oklch(0.145 0 0);
-
-  --primary: oklch(0.45 0.07 45); /* #6B4B2A hsl(28 35% 32%) */
-
-  --primary-foreground: oklch(0.985 0 0);
-
-  --secondary: oklch(0.97 0 0);
-
-  --secondary-foreground: oklch(0.205 0 0);
-
-  --muted: oklch(0.97 0 0);
-
-  --muted-foreground: oklch(0.556 0 0);
-
-  --accent: oklch(0.97 0 0);
-
-  --accent-foreground: oklch(0.205 0 0);
-
-  --destructive: oklch(0.577 0.245 27.325);
-
-  --border: oklch(0.922 0 0);
-
-  --input: oklch(0.922 0 0);
-
-  --ring: oklch(0.708 0 0);
-
+  --background: hsl(38 28% 96%);
+  --foreground: hsl(24 14% 8%);
+  --card: hsl(38 28% 98%);
+  --card-foreground: hsl(24 14% 8%);
+  --popover: hsl(38 28% 98%);
+  --popover-foreground: hsl(24 14% 8%);
+  --primary: hsl(28 35% 32%);
+  --primary-foreground: hsl(45 30% 96%);
+  --secondary: hsl(95 25% 32%);
+  --secondary-foreground: hsl(38 28% 96%);
+  --muted: hsl(32 18% 90%);
+  --muted-foreground: hsl(28 10% 42%);
+  --accent: hsl(35 30% 90%);
+  --accent-foreground: hsl(24 14% 10%);
+  --destructive: hsl(0 84.2% 60.2%);
+  --border: hsl(30 12% 85%);
+  --input: hsl(30 12% 85%);
+  --ring: hsl(28 35% 32% / 0.7);
   --chart-1: oklch(0.87 0 0);
-
   --chart-2: oklch(0.556 0 0);
-
   --chart-3: oklch(0.439 0 0);
-
   --chart-4: oklch(0.371 0 0);
-
   --chart-5: oklch(0.269 0 0);
-
-  --radius: 0.625rem;
-
+  --radius: 0.6rem;
   --sidebar: oklch(0.985 0 0);
-
   --sidebar-foreground: oklch(0.145 0 0);
-
   --sidebar-primary: oklch(0.205 0 0);
-
   --sidebar-primary-foreground: oklch(0.985 0 0);
-
   --sidebar-accent: oklch(0.97 0 0);
-
   --sidebar-accent-foreground: oklch(0.205 0 0);
-
   --sidebar-border: oklch(0.922 0 0);
-
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
+/* Admin preset bcwU scoped light (08 §2: nova, neutral, Manrope, radius medium) */
+[data-surface="admin"] {
+  --font-sans: "Manrope Variable", sans-serif;
+  --font-heading: "Manrope Variable", sans-serif;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+}
 
+/* Dark mode terisolasi khusus surface admin (08 §6: forcedTheme="light" di publik) */
+[data-surface="admin"].dark,
+.dark [data-surface="admin"] {
   --background: oklch(0.145 0 0);
-
   --foreground: oklch(0.985 0 0);
-
   --card: oklch(0.205 0 0);
-
   --card-foreground: oklch(0.985 0 0);
-
   --popover: oklch(0.205 0 0);
-
   --popover-foreground: oklch(0.985 0 0);
-
   --primary: oklch(0.922 0 0);
-
   --primary-foreground: oklch(0.205 0 0);
-
   --secondary: oklch(0.269 0 0);
-
   --secondary-foreground: oklch(0.985 0 0);
-
   --muted: oklch(0.269 0 0);
-
   --muted-foreground: oklch(0.708 0 0);
-
   --accent: oklch(0.269 0 0);
-
   --accent-foreground: oklch(0.985 0 0);
-
   --destructive: oklch(0.704 0.191 22.216);
-
   --border: oklch(1 0 0 / 10%);
-
   --input: oklch(1 0 0 / 15%);
-
   --ring: oklch(0.556 0 0);
-
-  --chart-1: oklch(0.87 0 0);
-
-  --chart-2: oklch(0.556 0 0);
-
-  --chart-3: oklch(0.439 0 0);
-
-  --chart-4: oklch(0.371 0 0);
-
-  --chart-5: oklch(0.269 0 0);
-
   --sidebar: oklch(0.205 0 0);
-
   --sidebar-foreground: oklch(0.985 0 0);
-
   --sidebar-primary: oklch(0.488 0.243 264.376);
-
   --sidebar-primary-foreground: oklch(0.985 0 0);
-
   --sidebar-accent: oklch(0.269 0 0);
-
   --sidebar-accent-foreground: oklch(0.985 0 0);
-
   --sidebar-border: oklch(1 0 0 / 10%);
-
   --sidebar-ring: oklch(0.556 0 0);
 }
-/* Fraunces serif untuk heading publik */
-  --font-serif: "Fraunces Variable", Georgia, serif;
-
-  /* Portal Base UI stacking context (08 §4) */
-  .root { isolation: isolate; }
-  body { position: relative; }
-
-  /* Admin preset bcwU scoped (08 §2): neutral, Manrope, radius medium */
-  [data-surface="admin"] {
-    --font-sans: "Manrope Variable", sans-serif;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --border: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --radius: 0.5rem;
-  }
