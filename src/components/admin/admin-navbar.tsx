@@ -8,7 +8,6 @@ import {
   IconMenu2,
   IconMoon,
   IconPhoto,
-  IconSettings,
   IconSun,
   IconUsers,
   IconX,
@@ -31,7 +30,6 @@ const ADMIN_LINKS: AdminNavItem[] = [
   { href: "/admin/articles", label: "Artikel", exact: false, icon: IconArticle },
   { href: "/admin/portfolio", label: "Portofolio", exact: false, icon: IconPhoto },
   { href: "/admin/inquiries", label: "Inquiries", exact: false, showBadge: true, icon: IconInbox },
-  { href: "/admin/settings", label: "Pengaturan", exact: false, icon: IconSettings },
 ];
 
 function StoneSlabMark() {

@@ -3,8 +3,7 @@ import {
   IconChevronDown,
   IconExternalLink,
   IconLogout,
-  IconUser,
-  IconUsers,
+  IconSettings,
 } from "@tabler/icons-react";
 import { cn } from "cn";
 import { AnimatePresence, m } from "motion/react";
@@ -128,25 +127,13 @@ export function ProfileMenuCard({
             <div className="p-1.5">
               <a
                 role="menuitem"
-                href="/admin/account"
+                href="/admin/settings"
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
               >
-                <IconUser className="size-4 text-muted-foreground" />
-                <span>Pengaturan Akun</span>
+                <IconSettings className="size-4 text-muted-foreground" />
+                <span>Pengaturan</span>
               </a>
-
-              {isAdmin && (
-                <a
-                  role="menuitem"
-                  href="/admin/users"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
-                >
-                  <IconUsers className="size-4 text-muted-foreground" />
-                  <span>Manajemen Pengguna</span>
-                </a>
-              )}
 
               <a
                 role="menuitem"

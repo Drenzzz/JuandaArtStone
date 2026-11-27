@@ -4,8 +4,8 @@ import {
   IconExternalLink,
   IconLogout,
   IconMoon,
+  IconSettings,
   IconSun,
-  IconUser,
   IconUsers,
   IconX,
 } from "@tabler/icons-react";
@@ -187,18 +187,18 @@ export function MobileNavDrawer({
               <div className="my-3 border-t border-border/80" />
 
               <a
-                href="/admin/account"
+                href="/admin/settings"
                 onClick={onClose}
-                aria-current={pathname.startsWith("/admin/account") ? "page" : undefined}
+                aria-current={pathname.startsWith("/admin/settings") ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors",
-                  pathname.startsWith("/admin/account")
+                  pathname.startsWith("/admin/settings")
                     ? "bg-primary/12 text-primary ring-1 ring-primary/20"
                     : "text-foreground/85 hover:bg-muted hover:text-foreground",
                 )}
               >
-                <IconUser className="size-4 shrink-0" />
-                <span>Pengaturan Akun</span>
+                <IconSettings className="size-4 shrink-0" />
+                <span>Pengaturan</span>
               </a>
 
               <a

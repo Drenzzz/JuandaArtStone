@@ -19,4 +19,8 @@ export function guard(pageContext: PageContext) {
   if (!pageContext.user) {
     throw redirect("/admin/login");
   }
+
+  if (pathname === "/admin/account") {
+    throw redirect("/admin/settings#akun");
+  }
 }
