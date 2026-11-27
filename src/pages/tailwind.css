@@ -104,11 +104,11 @@
 
 :root {
 
-  --background: oklch(1 0 0);
+  --background: oklch(0.96 0.02 70); /* #F6F1E8 hsl(38 28% 96%) */
 
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.18 0.02 30); /* #171210 hsl(24 14% 8%) */
 
-  --card: oklch(1 0 0);
+  --card: oklch(0.98 0.01 75); /* #FBF8F3 */
 
   --card-foreground: oklch(0.145 0 0);
 
@@ -116,7 +116,7 @@
 
   --popover-foreground: oklch(0.145 0 0);
 
-  --primary: oklch(0.205 0 0);
+  --primary: oklch(0.45 0.07 45); /* #6B4B2A hsl(28 35% 32%) */
 
   --primary-foreground: oklch(0.985 0 0);
 
@@ -233,3 +233,26 @@
 
   --sidebar-ring: oklch(0.556 0 0);
 }
+/* Fraunces serif untuk heading publik */
+  --font-serif: "Fraunces Variable", Georgia, serif;
+
+  /* Portal Base UI stacking context (08 §4) */
+  .root { isolation: isolate; }
+  body { position: relative; }
+
+  /* Admin preset bcwU scoped (08 §2): neutral, Manrope, radius medium */
+  [data-surface="admin"] {
+    --font-sans: "Manrope Variable", sans-serif;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --border: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --radius: 0.5rem;
+  }
