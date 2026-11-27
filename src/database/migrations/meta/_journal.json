@@ -8,6 +8,13 @@
       "when": 1795747823655,
       "tag": "0000_juanda_15_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795750642072,
+      "tag": "0001_constraints_and_fk",
+      "breakpoints": true
     }
   ]
 }

@@ -1,28 +1,23 @@
-import { bigint, boolean, index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const contentStatus = pgEnum("content_status", ["draft", "published"]);
 export const projectScopeEnum = pgEnum("project_scope", ["facade", "floor", "pool", "other"]);
 export const inquiryStatusEnum = pgEnum("inquiry_status", ["new", "read", "replied", "archived"]);
 export const mediaProviderEnum = pgEnum("media_provider", ["cloudinary", "local"]);
-
-function catTable(name: string) {
-  return pgTable(name, {
-    id: uuid("id").primaryKey().defaultRandom(),
-    name: text("name").notNull(),
-    slug: text("slug").notNull().unique(),
-    descriptionHtml: text("description_html"),
-    descriptionPlain: text("description_plain"),
-    imageMediaId: uuid("image_media_id"),
-    sortOrder: integer("sort_order").notNull().default(0),
-    isActive: boolean("is_active").notNull().default(true),
-    deletedAt: timestamp("deleted_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
-  });
-}
-export const categories = catTable("categories");
-export const articleCategories = catTable("article_categories");
-export const portfolioCategories = catTable("portfolio_categories");
 
 export const media = pgTable("media", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -36,9 +31,30 @@ export const media = pgTable("media", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+function catTable(name: string) {
+  return pgTable(name, {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    descriptionHtml: text("description_html"),
+    descriptionPlain: text("description_plain"),
+    imageMediaId: uuid("image_media_id").references(() => media.id, { onDelete: "restrict" }),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
+  });
+}
+export const categories = catTable("categories");
+export const articleCategories = catTable("article_categories");
+export const portfolioCategories = catTable("portfolio_categories");
+
 export const products = pgTable("products", {
   id: uuid("id").primaryKey().defaultRandom(),
-  categoryId: uuid("category_id").notNull(),
+  categoryId: uuid("category_id")
+    .notNull()
+    .references(() => categories.id, { onDelete: "restrict" }),
   name: text("name").notNull(),
   slug: text("slug").notNull().unique(),
   shortDescriptionHtml: text("short_description_html"),
@@ -71,17 +87,26 @@ export const products = pgTable("products", {
 
 export const productImages = pgTable("product_images", {
   id: uuid("id").primaryKey().defaultRandom(),
-  productId: uuid("product_id").notNull(),
-  mediaId: uuid("media_id").notNull(),
+  productId: uuid("product_id")
+    .notNull()
+    .references(() => products.id, { onDelete: "cascade" }),
+  mediaId: uuid("media_id")
+    .notNull()
+    .references(() => media.id, { onDelete: "restrict" }),
   altText: text("alt_text"),
   sortOrder: integer("sort_order").notNull().default(0),
   isPrimary: boolean("is_primary").notNull().default(false),
-}, (t) => [uniqueIndex("product_images_unique").on(t.productId, t.mediaId)]);
+}, (t) => [
+  uniqueIndex("product_images_unique").on(t.productId, t.mediaId),
+  uniqueIndex("product_images_primary_unique").on(t.productId).where(sql`${t.isPrimary} = true`),
+]);
 
 export const articles = pgTable("articles", {
   id: uuid("id").primaryKey().defaultRandom(),
-  categoryId: uuid("category_id").notNull(),
-  coverMediaId: uuid("cover_media_id"),
+  categoryId: uuid("category_id")
+    .notNull()
+    .references(() => articleCategories.id, { onDelete: "restrict" }),
+  coverMediaId: uuid("cover_media_id").references(() => media.id, { onDelete: "restrict" }),
   title: text("title").notNull(),
   slug: text("slug").notNull().unique(),
   excerptPlain: text("excerpt_plain"),
@@ -104,7 +129,9 @@ export const articles = pgTable("articles", {
 
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
-  categoryId: uuid("category_id").notNull(),
+  categoryId: uuid("category_id")
+    .notNull()
+    .references(() => portfolioCategories.id, { onDelete: "restrict" }),
   title: text("title").notNull(),
   slug: text("slug").notNull().unique(),
   descriptionHtml: text("description_html"),
@@ -129,12 +156,19 @@ export const projects = pgTable("projects", {
 
 export const projectImages = pgTable("project_images", {
   id: uuid("id").primaryKey().defaultRandom(),
-  projectId: uuid("project_id").notNull(),
-  mediaId: uuid("media_id").notNull(),
+  projectId: uuid("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  mediaId: uuid("media_id")
+    .notNull()
+    .references(() => media.id, { onDelete: "restrict" }),
   altText: text("alt_text"),
   sortOrder: integer("sort_order").notNull().default(0),
   isPrimary: boolean("is_primary").notNull().default(false),
-}, (t) => [uniqueIndex("project_images_unique").on(t.projectId, t.mediaId)]);
+}, (t) => [
+  uniqueIndex("project_images_unique").on(t.projectId, t.mediaId),
+  uniqueIndex("project_images_primary_unique").on(t.projectId).where(sql`${t.isPrimary} = true`),
+]);
 
 export const inquiries = pgTable("inquiries", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -142,7 +176,7 @@ export const inquiries = pgTable("inquiries", {
   phone: text("phone").notNull(),
   email: text("email"),
   message: text("message").notNull(),
-  productId: uuid("product_id"),
+  productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
   sourcePath: text("source_path").notNull(),
   status: inquiryStatusEnum("status").notNull().default("new"),
   ipHash: text("ip_hash").notNull().default(""),
@@ -162,8 +196,10 @@ export const businessSettings = pgTable("business_settings", {
   mapsUrl: text("maps_url"),
   openingHours: text("opening_hours"),
   description: text("description"),
-  logoMediaId: uuid("logo_media_id"),
-  faviconMediaId: uuid("favicon_media_id"),
+  logoMediaId: uuid("logo_media_id").references(() => media.id, { onDelete: "restrict" }),
+  faviconMediaId: uuid("favicon_media_id").references(() => media.id, { onDelete: "restrict" }),
   socialLinks: jsonb("social_links"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull().$onUpdate(() => new Date()),
-});
+}, (t) => [
+  check("business_settings_singleton", sql`${t.id} = 1`),
+]);
