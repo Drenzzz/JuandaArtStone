@@ -24,7 +24,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           className="min-h-[100dvh] bg-background font-sans text-foreground"
         >
           <AdminNavbar />
-          <main className="min-h-[calc(100dvh-3.5rem)] w-full bg-muted/25 px-4 py-6 lg:px-6">
+          <main className="min-h-[calc(100dvh-4rem)] w-full bg-muted/25 px-4 py-6 lg:px-6">
             {children}
           </main>
         </div>
