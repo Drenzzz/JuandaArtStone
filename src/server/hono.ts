@@ -19,6 +19,28 @@ function getApp() {
   // Middleware global Hono (method ALL + path "*" valid sebelum vike(app))
   app.use("*", securityHeadersMiddleware);
   app.use("*", csrfMiddleware);
+  app.use("*", async (c, next) => {
+    await next();
+    if (c.res.headers.has("Cache-Control")) return;
+    const pathname = new URL(c.req.url).pathname;
+    if (c.req.method === "GET" && !pathname.startsWith("/admin") && !pathname.startsWith("/api")) {
+      const headers = new Headers(c.res.headers);
+      headers.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+      c.res = new Response(c.res.body, {
+        status: c.res.status,
+        statusText: c.res.statusText,
+        headers,
+      });
+    } else if (pathname.startsWith("/admin") || pathname.startsWith("/api")) {
+      const headers = new Headers(c.res.headers);
+      headers.set("Cache-Control", "no-store");
+      c.res = new Response(c.res.body, {
+        status: c.res.status,
+        statusText: c.res.statusText,
+        headers,
+      });
+    }
+  });
 
   vike(app, [
     // Make database available in Context as `context.db`
