@@ -1,4 +1,8 @@
+import vike from "@vikejs/hono";
+import { Hono } from "hono";
 import { betterAuthHandler, betterAuthSessionMiddleware } from "./better-auth-handler";
+import { securityHeadersMiddleware } from "./csp";
+import { csrfMiddleware } from "./csrf";
 import { dbMiddleware } from "./db-middleware";
 import {
   createProductHandler,
@@ -6,19 +10,18 @@ import {
   listProductsHandler,
   updateProductHandler,
 } from "./products";
-import vike from "@vikejs/hono";
-import { Hono } from "hono";
-
-import { cspMiddleware } from "./csp";
-import { healthHandler, csrfHandler, createInquiryHandler } from "./routes";
+import { createInquiryHandler, csrfHandler, healthHandler } from "./routes";
 
 function getApp() {
   const app = new Hono();
 
+  // Middleware global Hono (method ALL + path "*" valid sebelum vike(app))
+  app.use("*", securityHeadersMiddleware);
+  app.use("*", csrfMiddleware);
+
   vike(app, [
     // Make database available in Context as `context.db`
     dbMiddleware,
-    cspMiddleware,
     // Append Better Auth user to context
     betterAuthSessionMiddleware,
     // Better Auth route. See https://better-auth.com/docs/installation

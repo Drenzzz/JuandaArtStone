@@ -1,29 +1,44 @@
-import { enhance, type RuntimeAdapter, type UniversalMiddleware } from "@universal-middleware/core";
+import type { RuntimeAdapter } from "@universal-middleware/core";
 import { getAuth } from "./better-auth-handler";
 
 export type Role = "ADMIN" | "STAF";
 
-export async function currentRole(request: Request, runtime: RuntimeAdapter): Promise<Role | null> {
-  const session = await getAuth(runtime).api.getSession({ headers: request.headers });
-  return (session?.user as { role?: Role } | undefined)?.role ?? null;
+export interface AuthSession {
+  userId: string;
+  role: Role;
 }
 
-export function requireAuthMiddleware(): UniversalMiddleware {
-  return enhance(
-    async (request, context, _runtime) => {
-      if (!request.headers.get("cookie") || !request.headers.get("cookie")?.includes("better-auth")) {
-        return {
-          ...context,
-          authBlocked: new Response(
-            JSON.stringify({ error: { code: "UNAUTHORIZED", message: "Unauthorized" } }),
-            { status: 401, headers: { "Content-Type": "application/json" } },
-          ),
-        } as never;
-      }
-      return context;
-    },
-    { name: "juanda:require-auth", immutable: false },
+function unauthorizedResponse(): Response {
+  return new Response(
+    JSON.stringify({ error: { code: "UNAUTHORIZED", message: "Unauthorized" } }),
+    { status: 401, headers: { "Content-Type": "application/json" } },
   );
+}
+
+export async function currentRole(request: Request, runtime: RuntimeAdapter): Promise<Role | null> {
+  try {
+    const session = await getAuth(runtime).api.getSession({ headers: request.headers });
+    return (session?.user as { role?: Role } | undefined)?.role ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireAuth(
+  request: Request,
+  runtime: RuntimeAdapter,
+): Promise<AuthSession | Response> {
+  try {
+    const session = await getAuth(runtime).api.getSession({ headers: request.headers });
+    if (!session?.user?.id) {
+      return unauthorizedResponse();
+    }
+    const rawRole = (session.user as { role?: string }).role;
+    const role: Role = rawRole === "ADMIN" ? "ADMIN" : "STAF";
+    return { userId: session.user.id, role };
+  } catch {
+    return unauthorizedResponse();
+  }
 }
 
 export function can(permission: string, role: Role | null): boolean {

@@ -8,6 +8,7 @@ export const inquiryCreateSchema = z.object({
   productId: z.string().uuid().optional().nullable(),
   sourcePath: z.string().min(1),
   honeypot: z.string().optional(),
+  formLoadedAt: z.number().int().positive().optional(),
 });
 export const inquiryStatusSchema = z.object({
   status: z.enum(["new", "read", "replied", "archived"]),
