@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_MEDIA_BYTES, mediaCreateSchema, signCloudinaryParams } from "./media.schema";
+import { signCloudinaryParams } from "../../server/cloudinary-sign";
+import { MAX_MEDIA_BYTES, mediaCreateSchema } from "./media.schema";
 
 describe("media & cloudinary signature (TEST-011)", () => {
   test("menghasilkan signature SHA-1 deterministik sesuai urutan parameter", () => {

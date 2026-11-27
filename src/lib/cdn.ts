@@ -1,6 +1,7 @@
 export interface MediaAsset {
   provider: "cloudinary" | "local";
   publicId: string;
+  cloudName?: string | null;
   version?: number | null;
   format?: string | null;
   width?: number | null;
@@ -9,10 +10,14 @@ export interface MediaAsset {
 
 export type CdnWidth = 400 | 800 | 1600;
 
-function cloudName(): string {
+function envCloudName(): string {
   return (
     (typeof process !== "undefined" ? process.env?.CLOUDINARY_CLOUD_NAME : undefined) ?? ""
   ).trim();
+}
+
+function resolveCloudName(asset: MediaAsset): string {
+  return (asset.cloudName ?? "").trim() || envCloudName();
 }
 
 export function isExternalUrl(publicId: string): boolean {
@@ -26,7 +31,7 @@ export function mediaUrl(asset: MediaAsset, width: CdnWidth = 800): string {
   if (asset.provider === "local") {
     return asset.publicId.startsWith("/") ? asset.publicId : `/${asset.publicId}`;
   }
-  const cloud = cloudName();
+  const cloud = resolveCloudName(asset);
   if (!cloud) {
     return asset.publicId;
   }
@@ -48,7 +53,7 @@ export function ogImageUrl(asset: MediaAsset | null | undefined): string | undef
   if (isExternalUrl(asset.publicId) || asset.provider === "local") {
     return mediaUrl(asset, 800);
   }
-  const cloud = cloudName();
+  const cloud = resolveCloudName(asset);
   if (!cloud) return undefined;
   const versionPart = asset.version ? `v${asset.version}/` : "";
   const formatPart = asset.format ? `.${asset.format}` : "";

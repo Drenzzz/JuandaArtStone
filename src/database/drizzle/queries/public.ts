@@ -2,6 +2,30 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { MediaAsset } from "../../../lib/cdn";
 import { sanitizeHtml } from "../../../lib/html";
 import { dbPostgres } from "../db";
+
+function serverCloudName(): string | null {
+  const name = (process.env.CLOUDINARY_CLOUD_NAME ?? "").trim();
+  return name && name !== "your-cloud-name" ? name : null;
+}
+
+function toMediaAsset(row: {
+  provider: "cloudinary" | "local";
+  publicId: string;
+  version: number | null;
+  format: string | null;
+  width: number | null;
+  height: number | null;
+}): MediaAsset {
+  return {
+    provider: row.provider,
+    publicId: row.publicId,
+    cloudName: serverCloudName(),
+    version: row.version,
+    format: row.format,
+    width: row.width,
+    height: row.height,
+  };
+}
 import {
   articleCategories,
   articles,
@@ -142,12 +166,7 @@ async function loadPrimaryProductImages(productIds: string[]): Promise<Map<strin
     if (!map.has(r.productId)) {
       map.set(r.productId, {
         id: r.id,
-        provider: r.provider,
-        publicId: r.publicId,
-        version: r.version,
-        format: r.format,
-        width: r.width,
-        height: r.height,
+        ...toMediaAsset(r),
         altText: r.altText || "",
         isPrimary: r.isPrimary,
       });
@@ -261,12 +280,7 @@ export async function getHomepageData() {
         if (!projectImgMap.has(r.projectId)) {
           projectImgMap.set(r.projectId, {
             id: r.id,
-            provider: r.provider,
-            publicId: r.publicId,
-            version: r.version,
-            format: r.format,
-            width: r.width,
-            height: r.height,
+            ...toMediaAsset(r),
             altText: r.altText || "",
             isPrimary: r.isPrimary,
           });
@@ -283,14 +297,14 @@ export async function getHomepageData() {
         descriptionHtml: c.descriptionHtml ? sanitizeHtml(c.descriptionHtml) : null,
         descriptionPlain: c.descriptionPlain,
         image: c.publicId && c.provider
-          ? {
+          ? toMediaAsset({
               provider: c.provider,
               publicId: c.publicId,
               version: c.version,
               format: c.format,
               width: c.width,
               height: c.height,
-            }
+            })
           : null,
       })),
       featuredProducts: featuredRows.map<PublicProductCard>((p) => ({
@@ -310,14 +324,14 @@ export async function getHomepageData() {
         publishedAt: a.publishedAt,
         categoryName: a.categoryName,
         cover: a.publicId && a.provider
-          ? {
+          ? toMediaAsset({
               provider: a.provider,
               publicId: a.publicId,
               version: a.version,
               format: a.format,
               width: a.width,
               height: a.height,
-            }
+            })
           : null,
       })),
     };
@@ -614,12 +628,7 @@ export async function getPublicProductBySlug(slug: string) {
             : null,
         gallery: galleryRows.map<PublicMediaImage>((g) => ({
           id: g.id,
-          provider: g.provider,
-          publicId: g.publicId,
-          version: g.version,
-          format: g.format,
-          width: g.width,
-          height: g.height,
+          ...toMediaAsset(g),
           altText: g.altText || row.name,
           isPrimary: g.isPrimary,
         })),
@@ -637,14 +646,14 @@ export async function getPublicProductBySlug(slug: string) {
         publishedAt: a.publishedAt,
         categoryName: a.categoryName,
         cover: a.publicId && a.provider
-          ? {
+          ? toMediaAsset({
               provider: a.provider,
               publicId: a.publicId,
               version: a.version,
               format: a.format,
               width: a.width,
               height: a.height,
-            }
+            })
           : null,
       })),
       relatedProjects: relatedProjectRows.map<PublicProjectCard>((p) => ({
@@ -685,12 +694,7 @@ async function loadPrimaryProjectImages(projectIds: string[]): Promise<Map<strin
         id: r.id,
         altText: r.altText ?? "",
         isPrimary: r.isPrimary,
-        provider: r.provider,
-        publicId: r.publicId,
-        version: r.version,
-        format: r.format,
-        width: r.width,
-        height: r.height,
+        ...toMediaAsset(r),
       });
     }
   }
@@ -810,14 +814,14 @@ export async function listPublicArticles(params: {
       categoryName: a.categoryName,
       cover:
         a.publicId && a.provider
-          ? {
+          ? toMediaAsset({
               provider: a.provider,
               publicId: a.publicId,
               version: a.version,
               format: a.format,
               width: a.width,
               height: a.height,
-            }
+            })
           : null,
     }));
 
@@ -955,14 +959,14 @@ export async function getPublicArticleBySlug(slug: string) {
         },
         cover:
           row.publicId && row.provider
-            ? {
+            ? toMediaAsset({
                 provider: row.provider,
                 publicId: row.publicId,
                 version: row.version,
                 format: row.format,
                 width: row.width,
                 height: row.height,
-              }
+              })
             : null,
       },
       relatedArticles: relatedRows.map<PublicArticleCard>((a) => ({
@@ -975,14 +979,14 @@ export async function getPublicArticleBySlug(slug: string) {
         categoryName: a.categoryName,
         cover:
           a.publicId && a.provider
-            ? {
+            ? toMediaAsset({
                 provider: a.provider,
                 publicId: a.publicId,
                 version: a.version,
                 format: a.format,
                 width: a.width,
                 height: a.height,
-              }
+              })
             : null,
       })),
     };
@@ -1215,12 +1219,7 @@ export async function getPublicProjectBySlug(slug: string) {
           id: g.id,
           altText: g.altText ?? "",
           isPrimary: g.isPrimary,
-          provider: g.provider,
-          publicId: g.publicId,
-          version: g.version,
-          format: g.format,
-          width: g.width,
-          height: g.height,
+          ...toMediaAsset(g),
         })),
       },
       relatedProjects: relatedRows.map<PublicProjectCard>((p) => ({

@@ -28,4 +28,18 @@ describe("cdn helper (TEST-008)", () => {
     const local = { provider: "local" as const, publicId: "fixtures/batu.jpg" };
     expect(mediaUrl(local, 400)).toBe("/fixtures/batu.jpg");
   });
+
+  test("asset.cloudName dipakai saat process.env kosong (client hydration)", () => {
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    const asset = {
+      provider: "cloudinary" as const,
+      publicId: "juanda/marmer",
+      cloudName: "juanda-client-cloud",
+      version: 1730000001,
+      format: "webp",
+    };
+    expect(mediaUrl(asset, 800)).toBe(
+      "https://res.cloudinary.com/juanda-client-cloud/image/upload/f_auto,q_auto,c_limit,w_800/v1730000001/juanda/marmer.webp",
+    );
+  });
 });

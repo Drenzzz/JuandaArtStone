@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { articleJsonLd, buildCategoryListingSeo } from "../lib/seo";
-import { MAX_MEDIA_BYTES, mediaCreateSchema, signCloudinaryParams } from "../lib/validations/media.schema";
+import { MAX_MEDIA_BYTES, mediaCreateSchema } from "../lib/validations/media.schema";
+import { signCloudinaryParams } from "./cloudinary-sign";
 import { app } from "./hono";
 
 describe("Phase 7-9 Admin API & Public SEO Verification", () => {

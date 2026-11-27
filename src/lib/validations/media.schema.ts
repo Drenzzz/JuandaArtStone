@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 
 export const ALLOWED_MEDIA_FORMATS = ["jpg", "jpeg", "png", "webp"] as const;
@@ -12,14 +11,3 @@ export const mediaCreateSchema = z.object({
   height: z.number().int().positive().max(12000),
   bytes: z.number().int().positive().max(MAX_MEDIA_BYTES),
 });
-
-export function signCloudinaryParams(
-  params: Record<string, string | number>,
-  apiSecret: string,
-): string {
-  const sorted = Object.keys(params)
-    .sort()
-    .map((k) => `${k}=${params[k]}`)
-    .join("&");
-  return createHash("sha1").update(`${sorted}${apiSecret}`).digest("hex");
-}

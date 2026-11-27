@@ -12,7 +12,8 @@ import {
   projectImages,
 } from "../../../database/drizzle/schema/products";
 import { mediaUrl } from "../../../lib/cdn";
-import { mediaCreateSchema, signCloudinaryParams } from "../../../lib/validations/media.schema";
+import { mediaCreateSchema } from "../../../lib/validations/media.schema";
+import { signCloudinaryParams } from "../../cloudinary-sign";
 import type { AdminEnv } from "./core";
 
 function mediaWithUrls(row: typeof media.$inferSelect) {
