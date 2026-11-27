@@ -101,3 +101,36 @@ export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>): 
     })),
   });
 }
+
+export function articleJsonLd(input: {
+  title: string;
+  description: string;
+  path: string;
+  publisherName: string;
+  publishedAt?: Date | string | null;
+  updatedAt?: Date | string | null;
+  imageUrl?: string;
+}): string {
+  const base = getSiteUrl();
+  const url = `${base}${input.path.startsWith("/") ? input.path : `/${input.path}`}`;
+  const toIso = (d: Date | string | null | undefined) =>
+    d instanceof Date ? d.toISOString() : typeof d === "string" && d ? d : undefined;
+
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.title,
+    description: input.description,
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": url,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: input.publisherName,
+    },
+    ...(toIso(input.publishedAt) ? { datePublished: toIso(input.publishedAt) } : {}),
+    ...(toIso(input.updatedAt) ? { dateModified: toIso(input.updatedAt) } : {}),
+    ...(input.imageUrl ? { image: [input.imageUrl] } : {}),
+  });
+}

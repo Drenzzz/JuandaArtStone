@@ -656,3 +656,579 @@ export async function getPublicProductBySlug(slug: string) {
     return { settings, product: null };
   }
 }
+
+async function loadPrimaryProjectImages(projectIds: string[]): Promise<Map<string, PublicMediaImage>> {
+  const imgMap = new Map<string, PublicMediaImage>();
+  if (projectIds.length === 0) return imgMap;
+  const db = dbPostgres();
+  const imgRows = await db
+    .select({
+      id: projectImages.id,
+      projectId: projectImages.projectId,
+      altText: projectImages.altText,
+      isPrimary: projectImages.isPrimary,
+      provider: media.provider,
+      publicId: media.publicId,
+      version: media.version,
+      format: media.format,
+      width: media.width,
+      height: media.height,
+    })
+    .from(projectImages)
+    .innerJoin(media, eq(projectImages.mediaId, media.id))
+    .where(inArray(projectImages.projectId, projectIds))
+    .orderBy(desc(projectImages.isPrimary), asc(projectImages.sortOrder));
+
+  for (const r of imgRows) {
+    if (!imgMap.has(r.projectId)) {
+      imgMap.set(r.projectId, {
+        id: r.id,
+        altText: r.altText ?? "",
+        isPrimary: r.isPrimary,
+        provider: r.provider,
+        publicId: r.publicId,
+        version: r.version,
+        format: r.format,
+        width: r.width,
+        height: r.height,
+      });
+    }
+  }
+  return imgMap;
+}
+
+export async function listPublicArticles(params: {
+  q?: string;
+  category?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const settings = await getPublicBusinessSettings();
+  const q = (params.q ?? "").trim();
+  const categorySlug = (params.category ?? "").trim();
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(24, Math.max(1, params.limit ?? 10));
+  const offset = (page - 1) * limit;
+
+  try {
+    const db = dbPostgres();
+
+    const activeCatRows = await db
+      .select({
+        id: articleCategories.id,
+        name: articleCategories.name,
+        slug: articleCategories.slug,
+        descriptionHtml: articleCategories.descriptionHtml,
+        descriptionPlain: articleCategories.descriptionPlain,
+      })
+      .from(articleCategories)
+      .where(and(eq(articleCategories.isActive, true), isNull(articleCategories.deletedAt)))
+      .orderBy(asc(articleCategories.sortOrder), asc(articleCategories.name));
+
+    const activeCategory = categorySlug
+      ? activeCatRows.find((c) => c.slug === categorySlug) ?? null
+      : null;
+
+    if (categorySlug && !activeCategory) {
+      return {
+        settings,
+        categories: activeCatRows.map((c) => ({
+          ...c,
+          descriptionHtml: c.descriptionHtml ? sanitizeHtml(c.descriptionHtml) : null,
+        })),
+        activeCategory: null,
+        featuredArticle: null as PublicArticleCard | null,
+        items: [] as PublicArticleCard[],
+        meta: { page, limit, total: 0, totalPages: 1, hasNext: false },
+        query: { q, category: categorySlug },
+      };
+    }
+
+    const conditions = [
+      eq(articles.status, "published"),
+      isNull(articles.deletedAt),
+      eq(articleCategories.isActive, true),
+      isNull(articleCategories.deletedAt),
+    ];
+
+    if (activeCategory) {
+      conditions.push(eq(articles.categoryId, activeCategory.id));
+    }
+
+    if (q) {
+      const pattern = `%${q}%`;
+      const searchExpr = or(
+        sql`${articles.title} ILIKE ${pattern}`,
+        sql`${articles.excerptPlain} ILIKE ${pattern}`,
+        sql`${articles.bodyPlain} ILIKE ${pattern}`,
+      );
+      if (searchExpr) conditions.push(searchExpr);
+    }
+
+    const whereExpr = and(...conditions);
+
+    const [{ count }] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(articles)
+      .innerJoin(articleCategories, eq(articles.categoryId, articleCategories.id))
+      .where(whereExpr);
+
+    const total = Number(count ?? 0);
+
+    const rows = await db
+      .select({
+        id: articles.id,
+        title: articles.title,
+        slug: articles.slug,
+        excerptPlain: articles.excerptPlain,
+        readingMinutes: articles.readingMinutes,
+        isFeatured: articles.isFeatured,
+        publishedAt: articles.publishedAt,
+        categoryName: articleCategories.name,
+        provider: media.provider,
+        publicId: media.publicId,
+        version: media.version,
+        format: media.format,
+        width: media.width,
+        height: media.height,
+      })
+      .from(articles)
+      .innerJoin(articleCategories, eq(articles.categoryId, articleCategories.id))
+      .leftJoin(media, eq(articles.coverMediaId, media.id))
+      .where(whereExpr)
+      .orderBy(desc(articles.isFeatured), desc(articles.publishedAt), desc(articles.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    const mapped: PublicArticleCard[] = rows.map((a) => ({
+      id: a.id,
+      title: a.title,
+      slug: a.slug,
+      excerptPlain: a.excerptPlain,
+      readingMinutes: a.readingMinutes,
+      publishedAt: a.publishedAt,
+      categoryName: a.categoryName,
+      cover:
+        a.publicId && a.provider
+          ? {
+              provider: a.provider,
+              publicId: a.publicId,
+              version: a.version,
+              format: a.format,
+              width: a.width,
+              height: a.height,
+            }
+          : null,
+    }));
+
+    const showFeatured = page === 1 && !q && !categorySlug && mapped.length > 0;
+    const featuredArticle = showFeatured ? mapped[0] : null;
+    const items = showFeatured ? mapped.slice(1) : mapped;
+
+    return {
+      settings,
+      categories: activeCatRows.map((c) => ({
+        ...c,
+        descriptionHtml: c.descriptionHtml ? sanitizeHtml(c.descriptionHtml) : null,
+      })),
+      activeCategory: activeCategory
+        ? {
+            ...activeCategory,
+            descriptionHtml: activeCategory.descriptionHtml
+              ? sanitizeHtml(activeCategory.descriptionHtml)
+              : null,
+          }
+        : null,
+      featuredArticle,
+      items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        hasNext: offset + rows.length < total,
+      },
+      query: { q, category: categorySlug },
+    };
+  } catch {
+    return {
+      settings,
+      categories: [],
+      activeCategory: null,
+      featuredArticle: null as PublicArticleCard | null,
+      items: [] as PublicArticleCard[],
+      meta: { page, limit, total: 0, totalPages: 1, hasNext: false },
+      query: { q, category: categorySlug },
+    };
+  }
+}
+
+export async function getPublicArticleBySlug(slug: string) {
+  const settings = await getPublicBusinessSettings();
+  try {
+    const db = dbPostgres();
+    const [row] = await db
+      .select({
+        id: articles.id,
+        categoryId: articles.categoryId,
+        title: articles.title,
+        slug: articles.slug,
+        excerptPlain: articles.excerptPlain,
+        bodyHtml: articles.bodyHtml,
+        bodyPlain: articles.bodyPlain,
+        readingMinutes: articles.readingMinutes,
+        publishedAt: articles.publishedAt,
+        updatedAt: articles.updatedAt,
+        seoTitle: articles.seoTitle,
+        seoDescription: articles.seoDescription,
+        categoryName: articleCategories.name,
+        categorySlug: articleCategories.slug,
+        provider: media.provider,
+        publicId: media.publicId,
+        version: media.version,
+        format: media.format,
+        width: media.width,
+        height: media.height,
+      })
+      .from(articles)
+      .innerJoin(articleCategories, eq(articles.categoryId, articleCategories.id))
+      .leftJoin(media, eq(articles.coverMediaId, media.id))
+      .where(
+        and(
+          eq(articles.slug, slug),
+          eq(articles.status, "published"),
+          isNull(articles.deletedAt),
+          eq(articleCategories.isActive, true),
+          isNull(articleCategories.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!row) return { settings, article: null, relatedArticles: [] as PublicArticleCard[] };
+
+    const relatedRows = await db
+      .select({
+        id: articles.id,
+        title: articles.title,
+        slug: articles.slug,
+        excerptPlain: articles.excerptPlain,
+        readingMinutes: articles.readingMinutes,
+        publishedAt: articles.publishedAt,
+        categoryName: articleCategories.name,
+        provider: media.provider,
+        publicId: media.publicId,
+        version: media.version,
+        format: media.format,
+        width: media.width,
+        height: media.height,
+      })
+      .from(articles)
+      .innerJoin(articleCategories, eq(articles.categoryId, articleCategories.id))
+      .leftJoin(media, eq(articles.coverMediaId, media.id))
+      .where(
+        and(
+          eq(articles.status, "published"),
+          isNull(articles.deletedAt),
+          ne(articles.id, row.id),
+        ),
+      )
+      .orderBy(desc(articles.publishedAt), desc(articles.createdAt))
+      .limit(3);
+
+    return {
+      settings,
+      article: {
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        excerptPlain: row.excerptPlain,
+        bodyHtml: row.bodyHtml ? sanitizeHtml(row.bodyHtml) : "",
+        bodyPlain: row.bodyPlain,
+        readingMinutes: row.readingMinutes,
+        publishedAt: row.publishedAt,
+        updatedAt: row.updatedAt,
+        seoTitle: row.seoTitle,
+        seoDescription: row.seoDescription,
+        category: {
+          name: row.categoryName,
+          slug: row.categorySlug,
+        },
+        cover:
+          row.publicId && row.provider
+            ? {
+                provider: row.provider,
+                publicId: row.publicId,
+                version: row.version,
+                format: row.format,
+                width: row.width,
+                height: row.height,
+              }
+            : null,
+      },
+      relatedArticles: relatedRows.map<PublicArticleCard>((a) => ({
+        id: a.id,
+        title: a.title,
+        slug: a.slug,
+        excerptPlain: a.excerptPlain,
+        readingMinutes: a.readingMinutes,
+        publishedAt: a.publishedAt,
+        categoryName: a.categoryName,
+        cover:
+          a.publicId && a.provider
+            ? {
+                provider: a.provider,
+                publicId: a.publicId,
+                version: a.version,
+                format: a.format,
+                width: a.width,
+                height: a.height,
+              }
+            : null,
+      })),
+    };
+  } catch {
+    return { settings, article: null, relatedArticles: [] as PublicArticleCard[] };
+  }
+}
+
+export async function listPublicProjects(params: {
+  category?: string;
+  page?: number;
+  limit?: number;
+}) {
+  const settings = await getPublicBusinessSettings();
+  const categorySlug = (params.category ?? "").trim();
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(24, Math.max(1, params.limit ?? 10));
+  const offset = (page - 1) * limit;
+
+  try {
+    const db = dbPostgres();
+
+    const activeCatRows = await db
+      .select({
+        id: portfolioCategories.id,
+        name: portfolioCategories.name,
+        slug: portfolioCategories.slug,
+        descriptionHtml: portfolioCategories.descriptionHtml,
+        descriptionPlain: portfolioCategories.descriptionPlain,
+      })
+      .from(portfolioCategories)
+      .where(and(eq(portfolioCategories.isActive, true), isNull(portfolioCategories.deletedAt)))
+      .orderBy(asc(portfolioCategories.sortOrder), asc(portfolioCategories.name));
+
+    const activeCategory = categorySlug
+      ? activeCatRows.find((c) => c.slug === categorySlug) ?? null
+      : null;
+
+    if (categorySlug && !activeCategory) {
+      return {
+        settings,
+        categories: activeCatRows.map((c) => ({
+          ...c,
+          descriptionHtml: c.descriptionHtml ? sanitizeHtml(c.descriptionHtml) : null,
+        })),
+        activeCategory: null,
+        items: [] as PublicProjectCard[],
+        meta: { page, limit, total: 0, totalPages: 1, hasNext: false },
+        query: { category: categorySlug },
+      };
+    }
+
+    const conditions = [
+      eq(projects.status, "published"),
+      isNull(projects.deletedAt),
+      eq(portfolioCategories.isActive, true),
+      isNull(portfolioCategories.deletedAt),
+    ];
+
+    if (activeCategory) {
+      conditions.push(eq(projects.categoryId, activeCategory.id));
+    }
+
+    const whereExpr = and(...conditions);
+
+    const [{ count }] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(projects)
+      .innerJoin(portfolioCategories, eq(projects.categoryId, portfolioCategories.id))
+      .where(whereExpr);
+
+    const total = Number(count ?? 0);
+
+    const rows = await db
+      .select({
+        id: projects.id,
+        title: projects.title,
+        slug: projects.slug,
+        location: projects.location,
+        year: projects.year,
+        scope: projects.scope,
+        categoryName: portfolioCategories.name,
+      })
+      .from(projects)
+      .innerJoin(portfolioCategories, eq(projects.categoryId, portfolioCategories.id))
+      .where(whereExpr)
+      .orderBy(desc(projects.isFeatured), desc(projects.year), desc(projects.publishedAt))
+      .limit(limit)
+      .offset(offset);
+
+    const imgMap = await loadPrimaryProjectImages(rows.map((r) => r.id));
+
+    return {
+      settings,
+      categories: activeCatRows.map((c) => ({
+        ...c,
+        descriptionHtml: c.descriptionHtml ? sanitizeHtml(c.descriptionHtml) : null,
+      })),
+      activeCategory: activeCategory
+        ? {
+            ...activeCategory,
+            descriptionHtml: activeCategory.descriptionHtml
+              ? sanitizeHtml(activeCategory.descriptionHtml)
+              : null,
+          }
+        : null,
+      items: rows.map<PublicProjectCard>((p) => ({
+        ...p,
+        primaryImage: imgMap.get(p.id) ?? null,
+      })),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        hasNext: offset + rows.length < total,
+      },
+      query: { category: categorySlug },
+    };
+  } catch {
+    return {
+      settings,
+      categories: [],
+      activeCategory: null,
+      items: [] as PublicProjectCard[],
+      meta: { page, limit, total: 0, totalPages: 1, hasNext: false },
+      query: { category: categorySlug },
+    };
+  }
+}
+
+export async function getPublicProjectBySlug(slug: string) {
+  const settings = await getPublicBusinessSettings();
+  try {
+    const db = dbPostgres();
+    const [row] = await db
+      .select({
+        id: projects.id,
+        categoryId: projects.categoryId,
+        title: projects.title,
+        slug: projects.slug,
+        descriptionHtml: projects.descriptionHtml,
+        descriptionPlain: projects.descriptionPlain,
+        location: projects.location,
+        year: projects.year,
+        scope: projects.scope,
+        isAuthorized: projects.isAuthorized,
+        publishedAt: projects.publishedAt,
+        seoTitle: projects.seoTitle,
+        seoDescription: projects.seoDescription,
+        categoryName: portfolioCategories.name,
+        categorySlug: portfolioCategories.slug,
+      })
+      .from(projects)
+      .innerJoin(portfolioCategories, eq(projects.categoryId, portfolioCategories.id))
+      .where(
+        and(
+          eq(projects.slug, slug),
+          eq(projects.status, "published"),
+          isNull(projects.deletedAt),
+          eq(portfolioCategories.isActive, true),
+          isNull(portfolioCategories.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    if (!row) return { settings, project: null, relatedProjects: [] as PublicProjectCard[] };
+
+    const galleryRows = await db
+      .select({
+        id: projectImages.id,
+        altText: projectImages.altText,
+        isPrimary: projectImages.isPrimary,
+        provider: media.provider,
+        publicId: media.publicId,
+        version: media.version,
+        format: media.format,
+        width: media.width,
+        height: media.height,
+      })
+      .from(projectImages)
+      .innerJoin(media, eq(projectImages.mediaId, media.id))
+      .where(eq(projectImages.projectId, row.id))
+      .orderBy(desc(projectImages.isPrimary), asc(projectImages.sortOrder));
+
+    const relatedRows = await db
+      .select({
+        id: projects.id,
+        title: projects.title,
+        slug: projects.slug,
+        location: projects.location,
+        year: projects.year,
+        scope: projects.scope,
+        categoryName: portfolioCategories.name,
+      })
+      .from(projects)
+      .innerJoin(portfolioCategories, eq(projects.categoryId, portfolioCategories.id))
+      .where(
+        and(
+          eq(projects.status, "published"),
+          isNull(projects.deletedAt),
+          ne(projects.id, row.id),
+        ),
+      )
+      .orderBy(desc(projects.year), desc(projects.publishedAt))
+      .limit(3);
+
+    const relatedImgs = await loadPrimaryProjectImages(relatedRows.map((r) => r.id));
+
+    return {
+      settings,
+      project: {
+        id: row.id,
+        title: row.title,
+        slug: row.slug,
+        descriptionHtml: row.descriptionHtml ? sanitizeHtml(row.descriptionHtml) : "",
+        descriptionPlain: row.descriptionPlain,
+        location: row.location,
+        year: row.year,
+        scope: row.scope,
+        isAuthorized: row.isAuthorized,
+        publishedAt: row.publishedAt,
+        seoTitle: row.seoTitle,
+        seoDescription: row.seoDescription,
+        category: {
+          name: row.categoryName,
+          slug: row.categorySlug,
+        },
+        gallery: galleryRows.map<PublicMediaImage>((g) => ({
+          id: g.id,
+          altText: g.altText ?? "",
+          isPrimary: g.isPrimary,
+          provider: g.provider,
+          publicId: g.publicId,
+          version: g.version,
+          format: g.format,
+          width: g.width,
+          height: g.height,
+        })),
+      },
+      relatedProjects: relatedRows.map<PublicProjectCard>((p) => ({
+        ...p,
+        primaryImage: relatedImgs.get(p.id) ?? null,
+      })),
+    };
+  } catch {
+    return { settings, project: null, relatedProjects: [] as PublicProjectCard[] };
+  }
+}
