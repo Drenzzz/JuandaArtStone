@@ -10,6 +10,7 @@ import vike from "@vikejs/hono";
 import { Hono } from "hono";
 
 import { cspMiddleware } from "./csp";
+import { healthHandler, csrfHandler, createInquiryHandler } from "./routes";
 
 function getApp() {
   const app = new Hono();
@@ -26,6 +27,9 @@ function getApp() {
     createProductHandler,
     updateProductHandler,
     deleteProductHandler,
+    healthHandler,
+    csrfHandler,
+    createInquiryHandler,
   ]);
 
   return app;
