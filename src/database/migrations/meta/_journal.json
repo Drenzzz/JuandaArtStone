@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1790846535342,
-      "tag": "0000_melodic_praxagora",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1790846679960,
-      "tag": "0001_swift_union_jack",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1790847338411,
-      "tag": "0002_careless_ted_forrester",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1790847604329,
-      "tag": "0003_long_dust",
+      "when": 1795747823655,
+      "tag": "0000_juanda_15_tables",
       "breakpoints": true
     }
   ]

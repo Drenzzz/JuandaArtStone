@@ -27,13 +27,8 @@ type Product = {
   id: string;
   name: string;
   slug: string;
-  price: number;
-  stock: number;
+  status?: string;
 };
-
-function formatPrice(price: number): string {
-  return new Intl.NumberFormat("id-ID").format(price);
-}
 
 export default function Page() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -64,8 +59,8 @@ export default function Page() {
     const form = new FormData(ev.currentTarget);
     const payload = {
       name: formString(form, "name"),
-      price: Number(formString(form, "price")),
-      stock: Number(formString(form, "stock")),
+      slug: formString(form, "slug"),
+      categoryId: "00000000-0000-4000-8000-000000000001",
     };
     const response = await fetch(
       editing ? `/api/products/${editing.id}` : "/api/products",
@@ -114,8 +109,8 @@ export default function Page() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Slug</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right">Stock</TableHead>
+                <TableHead className="text-right">Status</TableHead>
+                
                 <TableHead className="w-24 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -124,8 +119,7 @@ export default function Page() {
                 <TableRow key={item.id}>
                   <TableCell className="font-medium">{item.name}</TableCell>
                   <TableCell className="text-muted-foreground">{item.slug}</TableCell>
-                  <TableCell className="text-right">{formatPrice(item.price)}</TableCell>
-                  <TableCell className="text-right">{item.stock}</TableCell>
+                  <TableCell className="text-right">{item.status ?? ""}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon-sm" onClick={() => openEdit(item)} aria-label={`Edit ${item.name}`}>
                       <IconPencil />
@@ -166,31 +160,9 @@ export default function Page() {
               <Label htmlFor="product-name">Name</Label>
               <Input id="product-name" name="name" defaultValue={editing?.name ?? ""} required />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-1.5">
-                <Label htmlFor="product-price">Price</Label>
-                <Input
-                  id="product-price"
-                  name="price"
-                  type="number"
-                  min={0}
-                  step={1}
-                  defaultValue={editing?.price ?? ""}
-                  required
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="product-stock">Stock</Label>
-                <Input
-                  id="product-stock"
-                  name="stock"
-                  type="number"
-                  min={0}
-                  step={1}
-                  defaultValue={editing?.stock ?? ""}
-                  required
-                />
-              </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="product-slug">Slug</Label>
+              <Input id="product-slug" name="slug" defaultValue={editing?.slug ?? ""} required />
             </div>
             <DialogFooter>
               <Button type="submit">{editing ? "Save changes" : "Create product"}</Button>

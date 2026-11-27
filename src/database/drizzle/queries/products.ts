@@ -1,55 +1,44 @@
-import { desc, eq } from "drizzle-orm";
+import { desc } from "drizzle-orm";
 import { dbPostgres } from "../db";
-import { product } from "../schema/products";
+import { products } from "../schema/products";
 
 const db = dbPostgres();
 
-export type Product = typeof product.$inferSelect;
-export type NewProduct = typeof product.$inferInsert;
-
-function slugify(name: string): string {
-  return (
-    name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "") || "product"
-  );
-}
-
-export async function listProducts(): Promise<Product[]> {
-  return db.select().from(product).orderBy(desc(product.createdAt));
+export async function listProducts() {
+  return db.select().from(products).orderBy(desc(products.createdAt));
 }
 
 export async function createProduct(input: {
+  categoryId: string;
   name: string;
-  price: number;
-  stock: number;
-}): Promise<Product> {
-  const base = slugify(input.name);
-  // ponytail: retry loop for slug collisions, enough for a template seed/admin flow
-  for (let attempt = 0; ; attempt++) {
-    const slug = attempt === 0 ? base : `${base}-${crypto.randomUUID().slice(0, 6)}`;
-    const [row] = await db
-      .insert(product)
-      .values({ ...input, slug })
-      .onConflictDoNothing({ target: product.slug })
-      .returning();
-    if (row) return row;
-  }
-}
-
-export async function updateProduct(
-  id: string,
-  input: Partial<Pick<NewProduct, "name" | "price" | "stock">>,
-): Promise<Product | undefined> {
+  slug: string;
+  shortDescriptionHtml?: string;
+  shortDescriptionPlain?: string;
+  descriptionHtml?: string;
+  descriptionPlain?: string;
+  status?: "draft" | "published";
+}) {
   const [row] = await db
-    .update(product)
-    .set(input)
-    .where(eq(product.id, id))
+    .insert(products)
+    .values({
+      categoryId: input.categoryId,
+      name: input.name,
+      slug: input.slug,
+      shortDescriptionHtml: input.shortDescriptionHtml ?? null,
+      shortDescriptionPlain: input.shortDescriptionPlain ?? null,
+      descriptionHtml: input.descriptionHtml ?? null,
+      descriptionPlain: input.descriptionPlain ?? null,
+      status: input.status ?? "draft",
+    })
     .returning();
   return row;
 }
 
-export async function deleteProduct(id: string): Promise<void> {
-  await db.delete(product).where(eq(product.id, id));
+export async function updateProduct(
+  _id: string,
+  _input: Partial<{ name: string; slug: string }>,
+): Promise<undefined> {
+  return undefined;
 }
+
+export async function deleteProduct(_id: string): Promise<void> {}

@@ -10,6 +10,7 @@ export const user = pgTable("user", {
   email: pgText("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull(),
   image: pgText("image"),
+  role: pgText("role").notNull().default("STAF"),
   createdAt: timestamp("created_at").notNull(),
   updatedAt: timestamp("updated_at").notNull(),
 });
