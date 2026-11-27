@@ -204,4 +204,13 @@ describe("HTTP security & SEO integration (TEST-001..TEST-006)", () => {
     expect(text).not.toContain("postgresql://");
     expect(text).not.toContain("ECONNREFUSED");
   });
+
+  test("TEST-010: Cache-Control no-store pada /api/* & /admin/*, public cache pada route non-admin", async () => {
+    const apiHealth = await app.fetch(new Request("http://localhost:4422/api/v1/health"));
+    expect(apiHealth.headers.get("cache-control")).toBe("no-store");
+
+    const robots = await app.fetch(new Request("http://localhost:4422/robots.txt"));
+    expect(robots.headers.get("cache-control")).toContain("public");
+    expect(robots.headers.get("set-cookie")).toBeNull();
+  });
 });

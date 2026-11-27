@@ -1,4 +1,5 @@
 import { useData } from "vike-react/useData";
+import { InquiryForm } from "../../../components/guest/contact/inquiry-form";
 import { GuestShell } from "../../../components/guest/layout/guest-shell";
 import { ProductGallery } from "../../../components/guest/product/product-gallery";
 import { ProductInfo } from "../../../components/guest/product/product-info";
@@ -67,6 +68,15 @@ export default function Page() {
             projects={relatedProjects}
           />
         </div>
+
+        <section className="mt-20 bg-card p-8 md:p-10">
+          <h2 className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
+            {t("product.inquiryTitle")}
+          </h2>
+          <div className="mt-6 max-w-2xl">
+            <InquiryForm productId={product.id} sourcePath={`/catalog/${product.slug}`} />
+          </div>
+        </section>
       </div>
     </GuestShell>
   );
