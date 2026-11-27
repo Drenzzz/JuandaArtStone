@@ -3,7 +3,7 @@ Status: menunggu jawaban pemilik untuk item bertanda TODO. 2026-11-27.
 
 | ID | Pertanyaan | Jawaban | Sumber | Tanggal |
 |----|------------|---------|--------|---------|
-| O-02 | Nomor WhatsApp | TODO — menunggu pemilik | — | — |
+| O-02 | Nomor WhatsApp | TODO — menunggu pemilik (format final `628xx`) | — | — |
 | O-07 | Apakah toko melayani pemasangan | TODO — menunggu pemilik | — | — |
 | O-03 | Alamat, jam operasional, peta | TODO — menunggu pemilik | — | — |
 | O-04 | Logo dan identitas visual | TODO — menunggu pemilik/desainer | — | — |
