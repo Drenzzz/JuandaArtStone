@@ -76,6 +76,8 @@ export interface PublicProductCard {
   categoryName: string;
   categorySlug: string;
   primaryImage: PublicMediaImage | null;
+  finish?: string | null;
+  size?: string | null;
 }
 
 export interface PublicArticleCard {
@@ -464,6 +466,8 @@ export async function listPublicCatalog(params: {
         shortDescriptionPlain: products.shortDescriptionPlain,
         categoryName: categories.name,
         categorySlug: categories.slug,
+        finish: products.finish,
+        size: products.size,
       })
       .from(products)
       .innerJoin(categories, eq(products.categoryId, categories.id))
