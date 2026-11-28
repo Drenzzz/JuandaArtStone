@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { IconChevronDown, IconWorld } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { apiPatch, apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 import { Button } from "../../ui/button";
@@ -57,6 +59,7 @@ export function PortfolioFormDialog({
   const [isFeatured, setIsFeatured] = useState(false);
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
+  const [seoOpen, setSeoOpen] = useState(false);
   const [draftGallery, setDraftGallery] = useState<DraftGalleryItem[]>([]);
   const [dirty, setDirty] = useState(false);
   const [discardConfirm, setDiscardConfirm] = useState(false);
@@ -75,6 +78,7 @@ export function PortfolioFormDialog({
       setIsFeatured(editing.isFeatured);
       setSeoTitle(editing.seoTitle ?? "");
       setSeoDescription(editing.seoDescription ?? "");
+      setSeoOpen(Boolean(editing.seoTitle || editing.seoDescription));
     } else {
       setTitle("");
       setSlug("");
@@ -86,6 +90,7 @@ export function PortfolioFormDialog({
       setIsFeatured(false);
       setSeoTitle("");
       setSeoDescription("");
+      setSeoOpen(false);
       setDraftGallery([]);
     }
     setDirty(false);
@@ -96,7 +101,7 @@ export function PortfolioFormDialog({
   for (const c of activeCategories) catItems[c.id] = c.name;
 
   const saveMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async (publishAfterCreate: boolean) => {
       const parsedYear = year.trim() ? Number.parseInt(year.trim(), 10) : null;
       const basePayload = {
         categoryId,
@@ -111,9 +116,10 @@ export function PortfolioFormDialog({
         seoDescription: seoDescription.trim() || null,
       };
       if (editing) {
-        return apiPatch(`/api/v1/admin/projects/${editing.id}`, basePayload);
+        await apiPatch(`/api/v1/admin/projects/${editing.id}`, basePayload);
+        return { published: false, publishWarning: "" };
       }
-      return apiPost("/api/v1/admin/projects", {
+      const created = await apiPost<{ id: string }>("/api/v1/admin/projects", {
         ...basePayload,
         gallery: draftGallery.map((g) => ({
           mediaId: g.mediaId,
@@ -121,13 +127,32 @@ export function PortfolioFormDialog({
           isPrimary: g.isPrimary,
         })),
       });
+      let published = false;
+      let publishWarning = "";
+      if (publishAfterCreate && created?.id) {
+        try {
+          await apiPatch(`/api/v1/admin/projects/${created.id}/status`, { status: "published" });
+          published = true;
+        } catch (err) {
+          publishWarning = err instanceof Error ? err.message : "Belum memenuhi syarat terbit.";
+        }
+      }
+      return { published, publishWarning };
     },
-    onSuccess: () => {
+    onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["admin", "projects"] });
       void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
       setDirty(false);
       onOpenChange(false);
-      toast.success(editing ? "Proyek diperbarui." : "Draft proyek dibuat.");
+      if (editing) {
+        toast.success("Proyek diperbarui.");
+      } else if (res.publishWarning) {
+        toast.error(`Tersimpan sebagai draft, belum bisa terbit: ${res.publishWarning}`);
+      } else if (res.published) {
+        toast.success("Proyek dibuat dan diterbitkan.");
+      } else {
+        toast.success("Draft proyek disimpan.");
+      }
     },
     onError: (err: Error) => setErrMsg(err.message),
   });
@@ -140,12 +165,27 @@ export function PortfolioFormDialog({
     onOpenChange(nextOpen);
   }
 
+  const textareaClass =
+    "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+
   return (
     <>
       <Dialog open={open} onOpenChange={requestClose}>
         <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-[calc(100%-4rem)]">
-          <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
-            <DialogTitle>{editing ? `Edit Proyek: ${editing.title}` : "Tambah Proyek Portofolio"}</DialogTitle>
+          <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2 pr-8">
+              <DialogTitle>
+                {editing ? `Edit Proyek: ${editing.title}` : "Tambah Proyek Portofolio"}
+              </DialogTitle>
+              {dirty && (
+                <span className="rounded bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                  Belum disimpan
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              URL publik: <span className="font-mono">/portfolio/{slug || "slug-proyek"}</span>
+            </p>
           </DialogHeader>
 
           <form
@@ -153,7 +193,7 @@ export function PortfolioFormDialog({
             onSubmit={(e) => {
               e.preventDefault();
               setErrMsg("");
-              saveMutation.mutate();
+              saveMutation.mutate(false);
             }}
             className="flex-1 overflow-y-auto px-6 py-5"
           >
@@ -177,6 +217,7 @@ export function PortfolioFormDialog({
                         if (!editing) setSlug(slugify(v));
                         setDirty(true);
                       }}
+                      placeholder="Contoh: Fasad Andesit Villa Kemang"
                       required
                     />
                   </div>
@@ -189,6 +230,7 @@ export function PortfolioFormDialog({
                         setSlug(slugify(e.target.value));
                         setDirty(true);
                       }}
+                      placeholder="fasad-andesit-villa-kemang"
                       required
                     />
                   </div>
@@ -253,7 +295,7 @@ export function PortfolioFormDialog({
                     <button
                       type="button"
                       onClick={onOpenCategoryManager}
-                      className="text-xs font-medium text-primary hover:underline"
+                      className="cursor-pointer text-xs font-medium text-primary hover:underline"
                     >
                       Kelola Kategori
                     </button>
@@ -285,7 +327,7 @@ export function PortfolioFormDialog({
                   <Label>Deskripsi Proyek</Label>
                   <RichTextEditor
                     value={descriptionHtml}
-                    minHeightClass="min-h-48"
+                    minHeightClass="min-h-60"
                     onChange={(html) => {
                       setDescriptionHtml(html);
                       setDirty(true);
@@ -294,8 +336,8 @@ export function PortfolioFormDialog({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-6 lg:col-span-5">
-                <div className="rounded-lg border border-border p-4">
+              <div className="flex flex-col gap-5 lg:col-span-5">
+                <div className="rounded-xl border border-border/80 bg-card/50 p-4">
                   {editing ? (
                     <GalleryManager kind="projects" entityId={editing.id} />
                   ) : (
@@ -309,8 +351,8 @@ export function PortfolioFormDialog({
                   )}
                 </div>
 
-                <div className="grid gap-3 rounded-lg border border-border p-4">
-                  <label className="flex items-center gap-2 text-sm">
+                <div className="rounded-xl border border-border/80 bg-card/50 p-4">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm">
                     <Checkbox
                       checked={isFeatured}
                       onCheckedChange={(v) => {
@@ -320,42 +362,84 @@ export function PortfolioFormDialog({
                     />
                     <span>Tampilkan sebagai proyek unggulan</span>
                   </label>
-                  <div className="grid gap-1">
-                    <Label htmlFor="proj-seo-t">SEO Title (opsional)</Label>
-                    <Input
-                      id="proj-seo-t"
-                      value={seoTitle}
-                      onChange={(e) => {
-                        setSeoTitle(e.target.value);
-                        setDirty(true);
-                      }}
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-border/80 bg-card/50">
+                  <button
+                    type="button"
+                    onClick={() => setSeoOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left text-sm font-semibold hover:bg-muted/40"
+                  >
+                    <span>Pengaturan SEO (Opsional)</span>
+                    <IconChevronDown
+                      className={cn(
+                        "size-4 text-muted-foreground transition-transform",
+                        seoOpen && "rotate-180",
+                      )}
                     />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor="proj-seo-d">SEO Description (opsional)</Label>
-                    <textarea
-                      id="proj-seo-d"
-                      rows={2}
-                      value={seoDescription}
-                      onChange={(e) => {
-                        setSeoDescription(e.target.value);
-                        setDirty(true);
-                      }}
-                      className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                    />
-                  </div>
+                  </button>
+
+                  {seoOpen && (
+                    <div className="grid gap-3 border-t border-border/80 p-4">
+                      <div className="grid gap-1">
+                        <Label htmlFor="proj-seo-t">SEO Title</Label>
+                        <Input
+                          id="proj-seo-t"
+                          value={seoTitle}
+                          placeholder={title || "Judul proyek di Google"}
+                          onChange={(e) => {
+                            setSeoTitle(e.target.value);
+                            setDirty(true);
+                          }}
+                        />
+                      </div>
+                      <div className="grid gap-1">
+                        <Label htmlFor="proj-seo-d">SEO Description</Label>
+                        <textarea
+                          id="proj-seo-d"
+                          rows={2}
+                          value={seoDescription}
+                          placeholder="Deskripsi singkat proyek untuk hasil pencarian..."
+                          onChange={(e) => {
+                            setSeoDescription(e.target.value);
+                            setDirty(true);
+                          }}
+                          className={textareaClass}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </form>
 
-          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none border-t border-border bg-background px-6 py-3">
+          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none border-t border-border/80 bg-background px-6 py-3">
             <Button type="button" variant="outline" onClick={() => requestClose(false)}>
               Batal
             </Button>
-            <Button type="submit" form="portfolio-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Simpan sebagai Draft"}
-            </Button>
+            {editing ? (
+              <Button type="submit" form="portfolio-form" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            ) : (
+              <>
+                <Button type="submit" form="portfolio-form" variant="outline" disabled={saveMutation.isPending}>
+                  {saveMutation.isPending ? "Menyimpan..." : "Simpan sebagai Draft"}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={saveMutation.isPending || !title.trim() || !slug.trim()}
+                  onClick={() => {
+                    setErrMsg("");
+                    saveMutation.mutate(true);
+                  }}
+                >
+                  <IconWorld data-icon="inline-start" className="size-4" />
+                  Simpan &amp; Terbitkan
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

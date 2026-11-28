@@ -9,8 +9,10 @@ import {
   IconTrash,
   IconWorld,
   IconWorldOff,
+  IconX,
 } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import {
   CategoryManagerDialog,
   type CategoryRow,
@@ -48,11 +50,16 @@ interface PortfolioListResponse {
 
 type BulkAction = "publish" | "draft" | "trash" | "restore" | "delete_permanent";
 
-const STATUS_ITEMS = {
-  all: "Semua Status",
-  published: "Terbit",
-  draft: "Draft",
-  trashed: "Sampah",
+const STATUS_TABS = [
+  { key: "all", label: "Semua" },
+  { key: "published", label: "Terbit" },
+  { key: "draft", label: "Draft" },
+  { key: "trashed", label: "Sampah" },
+] as const;
+
+const SORT_ITEMS = {
+  newest: "Urut: Terbaru",
+  name: "Urut: Judul A–Z",
 };
 
 export default function Page() {
@@ -60,8 +67,9 @@ export default function Page() {
   const [view, setView] = useState<"table" | "grid">("table");
   const [search, setSearch] = useState("");
   const debouncedQ = useDebounce(search, 400);
-  const [statusFilter, setStatusFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft" | "trashed">("all");
   const [categoryFilter, setCategoryFilter] = useState("__all");
+  const [sort, setSort] = useState<"newest" | "name">("newest");
   const [page, setPage] = useState(1);
 
   const [catOpen, setCatOpen] = useState(false);
@@ -78,14 +86,14 @@ export default function Page() {
   });
 
   const isTrash = statusFilter === "trashed";
-  const sp = new URLSearchParams({ page: String(page), limit: "12" });
+  const sp = new URLSearchParams({ page: String(page), limit: "12", sort });
   if (debouncedQ) sp.set("q", debouncedQ);
   if (isTrash) sp.set("trash", "trashed");
   else if (statusFilter !== "all") sp.set("status", statusFilter);
   if (categoryFilter !== "__all") sp.set("categoryId", categoryFilter);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin", "projects", debouncedQ, statusFilter, categoryFilter, page],
+    queryKey: ["admin", "projects", debouncedQ, statusFilter, categoryFilter, sort, page],
     queryFn: () => apiGetRaw<PortfolioListResponse>(`/api/v1/admin/projects?${sp.toString()}`),
   });
 
@@ -132,9 +140,31 @@ export default function Page() {
   for (const c of categories) catItems[c.id] = c.name;
 
   const items = data?.data ?? [];
+  const counts = data?.meta.counts;
+  const hasActiveFilters = Boolean(debouncedQ || statusFilter !== "all" || categoryFilter !== "__all");
 
   function clearSelection() {
     setSelectedIds(new Set());
+  }
+
+  function resetFilters() {
+    setSearch("");
+    setStatusFilter("all");
+    setCategoryFilter("__all");
+    setPage(1);
+    clearSelection();
+  }
+
+  function handleOpenCreate() {
+    setEditing(null);
+    setFormOpen(true);
+  }
+
+  function handleTogglePublish(row: AdminProjectRow) {
+    statusMutation.mutate({
+      id: row.id,
+      payload: { status: row.status === "published" ? "draft" : "published" },
+    });
   }
 
   function toggleSelect(id: string) {
@@ -176,58 +206,87 @@ export default function Page() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => setCatOpen(true)}>
-              <IconCategory className="size-4" />
+              <IconCategory data-icon="inline-start" className="size-4" />
               Kelola Kategori
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setEditing(null);
-                setFormOpen(true);
-              }}
-            >
-              <IconPlus className="size-4" />
+            <Button type="button" size="sm" onClick={handleOpenCreate}>
+              <IconPlus data-icon="inline-start" className="size-4" />
               Tambah Proyek
             </Button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-card/60 p-3 lg:flex-row lg:items-center lg:justify-between">
+          <div
+            role="tablist"
+            aria-label="Filter status proyek"
+            className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/60 p-1"
+          >
+            {STATUS_TABS.map((tab) => {
+              const active = statusFilter === tab.key;
+              const count = counts?.[tab.key];
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setStatusFilter(tab.key);
+                    setPage(1);
+                    clearSelection();
+                  }}
+                  className={cn(
+                    "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-card text-foreground shadow-2xs ring-1 ring-border/70"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  {typeof count === "number" && (
+                    <span
+                      className={cn(
+                        "rounded px-1 text-[11px] tabular-nums",
+                        active ? "bg-primary/15 text-primary" : "text-muted-foreground/80",
+                      )}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-60">
+            <div className="relative flex-1 sm:w-56 sm:flex-none">
               <IconSearch className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
                   setPage(1);
+                  clearSelection();
                 }}
                 placeholder="Cari judul proyek..."
-                className="pl-8"
+                className="pr-7 pl-8"
               />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Hapus pencarian"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(1);
+                  }}
+                  className="absolute top-2 right-2 cursor-pointer text-muted-foreground hover:text-foreground"
+                >
+                  <IconX className="size-4" />
+                </button>
+              )}
             </div>
-            <Select
-              value={statusFilter}
-              items={STATUS_ITEMS}
-              onValueChange={(v) => {
-                if (v) {
-                  setStatusFilter(v);
-                  setPage(1);
-                  clearSelection();
-                }
-              }}
-            >
-              <SelectTrigger className="w-36">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
-                <SelectItem value="published">Terbit</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="trashed">Sampah</SelectItem>
-              </SelectContent>
-            </Select>
+
             <Select
               value={categoryFilter}
               items={catItems}
@@ -235,10 +294,11 @@ export default function Page() {
                 if (v) {
                   setCategoryFilter(v);
                   setPage(1);
+                  clearSelection();
                 }
               }}
             >
-              <SelectTrigger className="w-44">
+              <SelectTrigger className="w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -250,27 +310,46 @@ export default function Page() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
 
-          <div className="flex items-center gap-1 rounded-lg border border-border bg-card p-1">
-            <Button
-              type="button"
-              size="icon-xs"
-              variant={view === "table" ? "default" : "ghost"}
-              aria-label="Tampilan tabel"
-              onClick={() => setView("table")}
+            <Select
+              value={sort}
+              items={SORT_ITEMS}
+              onValueChange={(v) => {
+                if (v === "newest" || v === "name") {
+                  setSort(v);
+                  setPage(1);
+                }
+              }}
             >
-              <IconTable className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant={view === "grid" ? "default" : "ghost"}
-              aria-label="Tampilan grid"
-              onClick={() => setView("grid")}
-            >
-              <IconLayoutGrid className="size-4" />
-            </Button>
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Urut: Terbaru</SelectItem>
+                <SelectItem value="name">Urut: Judul A–Z</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1">
+              <Button
+                type="button"
+                size="icon-xs"
+                variant={view === "table" ? "default" : "ghost"}
+                aria-label="Tampilan tabel"
+                onClick={() => setView("table")}
+              >
+                <IconTable className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                size="icon-xs"
+                variant={view === "grid" ? "default" : "ghost"}
+                aria-label="Tampilan grid"
+                onClick={() => setView("grid")}
+              >
+                <IconLayoutGrid className="size-4" />
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -350,12 +429,30 @@ export default function Page() {
           </div>
         )}
 
+        {data?.meta && !isLoading && (
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span className="tabular-nums">
+              Menampilkan {items.length} dari {data.meta.total} proyek
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="cursor-pointer font-medium text-primary hover:underline"
+              >
+                Reset filter
+              </button>
+            )}
+          </div>
+        )}
+
         {isLoading ? (
-          <TableSkeleton rows={5} cols={5} />
+          <TableSkeleton rows={5} cols={6} />
         ) : view === "table" ? (
           <PortfolioTable
             items={items}
             isTrash={isTrash}
+            hasActiveFilters={hasActiveFilters}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onToggleSelectAll={toggleSelectAll}
@@ -364,19 +461,17 @@ export default function Page() {
               setEditing(row);
               setFormOpen(true);
             }}
-            onTogglePublish={(row) =>
-              statusMutation.mutate({
-                id: row.id,
-                payload: { status: row.status === "published" ? "draft" : "published" },
-              })
-            }
+            onTogglePublish={handleTogglePublish}
             onTrash={(row, force) => setDeleteTarget({ row, force })}
             onRestore={(row) => statusMutation.mutate({ id: row.id, payload: { action: "restore" } })}
+            onResetFilters={resetFilters}
+            onCreate={handleOpenCreate}
           />
         ) : (
           <PortfolioGrid
             items={items}
             isTrash={isTrash}
+            hasActiveFilters={hasActiveFilters}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
             onDetail={setDetailItem}
@@ -384,8 +479,11 @@ export default function Page() {
               setEditing(row);
               setFormOpen(true);
             }}
+            onTogglePublish={handleTogglePublish}
             onTrash={(row, force) => setDeleteTarget({ row, force })}
             onRestore={(row) => statusMutation.mutate({ id: row.id, payload: { action: "restore" } })}
+            onResetFilters={resetFilters}
+            onCreate={handleOpenCreate}
           />
         )}
 
@@ -394,7 +492,10 @@ export default function Page() {
             page={data.meta.page}
             total={data.meta.total}
             limit={data.meta.limit}
-            onPageChange={setPage}
+            onPageChange={(nextPage) => {
+              setPage(nextPage);
+              clearSelection();
+            }}
           />
         )}
 
@@ -409,9 +510,11 @@ export default function Page() {
           item={detailItem}
           onClose={() => setDetailItem(null)}
           onEdit={(row) => {
+            setDetailItem(null);
             setEditing(row);
             setFormOpen(true);
           }}
+          onTogglePublish={handleTogglePublish}
         />
         <CategoryManagerDialog kind="portfolio" open={catOpen} onOpenChange={setCatOpen} />
         <ConfirmationDialog
