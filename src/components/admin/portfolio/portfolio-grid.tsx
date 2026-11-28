@@ -2,11 +2,14 @@ import { IconEdit, IconEye, IconRestore, IconTrash } from "@tabler/icons-react";
 import { t } from "../../../lib/messages/id";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
+import { Checkbox } from "../../ui/checkbox";
 import type { AdminProjectRow } from "./portfolio-table";
 
 export function PortfolioGrid({
   items,
   isTrash,
+  selectedIds,
+  onToggleSelect,
   onDetail,
   onEdit,
   onTrash,
@@ -14,6 +17,8 @@ export function PortfolioGrid({
 }: {
   items: AdminProjectRow[];
   isTrash: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
   onDetail: (row: AdminProjectRow) => void;
   onEdit: (row: AdminProjectRow) => void;
   onTrash: (row: AdminProjectRow, force: boolean) => void;
@@ -31,7 +36,16 @@ export function PortfolioGrid({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {items.map((row) => (
         <div key={row.id} className="flex flex-col overflow-hidden rounded-lg border border-border bg-card">
-          <div className="aspect-[16/10] bg-muted">
+          <div className="relative aspect-[16/10] bg-muted">
+            {onToggleSelect && (
+              <div className="absolute top-2.5 left-2.5 z-10 rounded bg-background/85 p-1 backdrop-blur-xs">
+                <Checkbox
+                  checked={Boolean(selectedIds?.has(row.id))}
+                  onCheckedChange={() => onToggleSelect(row.id)}
+                  aria-label={`Pilih ${row.title}`}
+                />
+              </div>
+            )}
             {row.thumbUrl ? (
               <img src={row.thumbUrl} alt={row.title} className="h-full w-full object-cover" />
             ) : (

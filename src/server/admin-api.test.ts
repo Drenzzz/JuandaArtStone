@@ -170,4 +170,32 @@ describe("Phase 7-9 Admin API & Public SEO Verification", () => {
     );
     expect(forged.status).toBe(403);
   });
+
+  // TEST-018: Portfolio bulk endpoint enforces 401 auth and 403 CSRF
+  it("TEST-018: protects portfolio bulk endpoint with 401 auth and 403 CSRF", async () => {
+    const unauthWithCsrf = await app.fetch(
+      new Request("http://localhost:4422/api/v1/admin/projects/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: "csrf_token=test-csrf-token",
+          "X-CSRF-Token": "test-csrf-token",
+        },
+        body: JSON.stringify({ ids: ["proj-1"], action: "trash" }),
+      }),
+    );
+    expect(unauthWithCsrf.status).toBe(401);
+
+    const forged = await app.fetch(
+      new Request("http://localhost:4422/api/v1/admin/projects/bulk", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: "https://evil.example",
+        },
+        body: JSON.stringify({ ids: ["proj-1"], action: "trash" }),
+      }),
+    );
+    expect(forged.status).toBe(403);
+  });
 });

@@ -237,7 +237,11 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
     if (q) conds.push(sql`${projects.title} ILIKE ${`%${q}%`}`);
     const where = and(...conds);
 
-    const [rows, [{ total }]] = await Promise.all([
+    const countConds = [];
+    if (categoryId) countConds.push(eq(projects.categoryId, categoryId));
+    if (q) countConds.push(sql`${projects.title} ILIKE ${`%${q}%`}`);
+
+    const [rows, [{ total }], statusCountRows] = await Promise.all([
       db
         .select({
           id: projects.id,
@@ -264,9 +268,21 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
         .limit(limit)
         .offset(offset),
       db.select({ total: sql<number>`count(*)::int` }).from(projects).where(where),
+      db
+        .select({
+          all: sql<number>`count(*) filter (where ${projects.deletedAt} is null)::int`,
+          published: sql<number>`count(*) filter (where ${projects.deletedAt} is null and ${projects.status} = 'published')::int`,
+          draft: sql<number>`count(*) filter (where ${projects.deletedAt} is null and ${projects.status} = 'draft')::int`,
+          trashed: sql<number>`count(*) filter (where ${projects.deletedAt} is not null)::int`,
+        })
+        .from(projects)
+        .where(countConds.length > 0 ? and(...countConds) : undefined),
     ]);
 
+    const counts = statusCountRows[0] ?? { all: 0, published: 0, draft: 0, trashed: 0 };
+
     const thumbMap = new Map<string, string>();
+    const imageCountMap = new Map<string, number>();
     if (rows.length > 0) {
       const imgs = await db
         .select({
@@ -281,15 +297,20 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
         .where(inArray(projectImages.projectId, rows.map((r) => r.id)))
         .orderBy(desc(projectImages.isPrimary), asc(projectImages.sortOrder));
       for (const im of imgs) {
+        imageCountMap.set(im.projectId, (imageCountMap.get(im.projectId) ?? 0) + 1);
         if (!thumbMap.has(im.projectId)) {
-          thumbMap.set(im.projectId, mediaUrl(im, 400));
+          thumbMap.set(im.projectId, mediaUrl(im, 800));
         }
       }
     }
 
     return c.json({
-      data: rows.map((r) => ({ ...r, thumbUrl: thumbMap.get(r.id) ?? null })),
-      meta: { page, limit, total, hasNext: offset + rows.length < total },
+      data: rows.map((r) => ({
+        ...r,
+        thumbUrl: thumbMap.get(r.id) ?? null,
+        imageCount: imageCountMap.get(r.id) ?? 0,
+      })),
+      meta: { page, limit, total, hasNext: offset + rows.length < total, counts },
     });
   });
 
@@ -1001,6 +1022,8 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
 
     const affected = await db.transaction(async (tx) => {
       if (action === "delete_permanent") {
+        if (kind === "products") await tx.delete(productImages).where(inArray(productImages.productId, ids));
+        if (kind === "projects") await tx.delete(projectImages).where(inArray(projectImages.projectId, ids));
         const deleted = await tx
           .delete(table)
           .where(inArray(table.id, ids))
