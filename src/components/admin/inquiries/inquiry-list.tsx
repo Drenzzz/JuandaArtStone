@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Checkbox } from "../../ui/checkbox";
 
 export interface InquiryRow {
   id: string;
@@ -8,6 +9,8 @@ export interface InquiryRow {
   message: string;
   productId: string | null;
   productName: string | null;
+  productSlug: string | null;
+  productThumbUrl: string | null;
   sourcePath: string;
   status: "new" | "read" | "replied" | "archived";
   createdAt: string;
@@ -35,10 +38,14 @@ const STATUS_LABELS: Record<InquiryRow["status"], string> = {
 export function InquiryList({
   items,
   selectedId,
+  selectedIds,
+  onToggleSelect,
   onSelect,
 }: {
   items: InquiryRow[];
   selectedId: string | null;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
   onSelect: (item: InquiryRow) => void;
 }) {
   if (items.length === 0) {
@@ -55,15 +62,27 @@ export function InquiryList({
         const active = item.id === selectedId;
         const isNew = item.status === "new";
         return (
-          <button
+          <div
             key={item.id}
-            type="button"
-            onClick={() => onSelect(item)}
             className={cn(
-              "flex w-full flex-col gap-1.5 px-4 py-3.5 text-left transition-colors hover:bg-muted/60",
+              "flex items-start gap-2.5 px-3 py-3.5 transition-colors hover:bg-muted/60",
               active && "bg-muted",
             )}
           >
+            {onToggleSelect && (
+              <div className="pt-0.5">
+                <Checkbox
+                  checked={Boolean(selectedIds?.has(item.id))}
+                  onCheckedChange={() => onToggleSelect(item.id)}
+                  aria-label={`Pilih ${item.name}`}
+                />
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => onSelect(item)}
+              className="flex min-w-0 flex-1 flex-col gap-1.5 text-left"
+            >
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 {isNew && (
@@ -92,7 +111,8 @@ export function InquiryList({
                 {STATUS_LABELS[item.status]}
               </span>
             </div>
-          </button>
+            </button>
+          </div>
         );
       })}
     </div>

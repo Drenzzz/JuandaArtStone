@@ -1,7 +1,9 @@
-import { and, desc, eq, gte, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { z } from "zod";
 import { dbPostgres } from "../../../database/drizzle/db";
-import { inquiries, products } from "../../../database/drizzle/schema/products";
+import { inquiries, media, productImages, products } from "../../../database/drizzle/schema/products";
+import { mediaUrl } from "../../../lib/cdn";
 import { inquiryStatusSchema } from "../../../lib/validations/inquiries.schema";
 import type { AdminEnv } from "./core";
 
@@ -13,28 +15,39 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
     const q = c.req.query("q")?.trim();
     const from = c.req.query("from");
     const to = c.req.query("to");
+    const sort = c.req.query("sort") === "oldest" ? "oldest" : "newest";
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
     const limit = Math.min(50, Math.max(1, Number.parseInt(c.req.query("limit") ?? "20", 10) || 20));
     const offset = (page - 1) * limit;
 
-    const conditions = [];
-    if (status && ["new", "read", "replied", "archived"].includes(status)) {
-      conditions.push(eq(inquiries.status, status as "new" | "read" | "replied" | "archived"));
-    }
+    const nonStatusConditions = [];
     if (q) {
       const pattern = `%${q}%`;
-      conditions.push(or(sql`${inquiries.name} ILIKE ${pattern}`, sql`${inquiries.phone} ILIKE ${pattern}`)!);
+      nonStatusConditions.push(
+        or(
+          sql`${inquiries.name} ILIKE ${pattern}`,
+          sql`${inquiries.phone} ILIKE ${pattern}`,
+          sql`${inquiries.email} ILIKE ${pattern}`,
+          sql`${inquiries.message} ILIKE ${pattern}`,
+        )!,
+      );
     }
     if (from) {
       const d = new Date(from);
-      if (!Number.isNaN(d.getTime())) conditions.push(gte(inquiries.createdAt, d));
+      if (!Number.isNaN(d.getTime())) nonStatusConditions.push(gte(inquiries.createdAt, d));
     }
     if (to) {
       const d = new Date(to);
-      if (!Number.isNaN(d.getTime())) conditions.push(lte(inquiries.createdAt, d));
+      if (!Number.isNaN(d.getTime())) nonStatusConditions.push(lte(inquiries.createdAt, d));
+    }
+
+    const conditions = [...nonStatusConditions];
+    if (status && ["new", "read", "replied", "archived"].includes(status)) {
+      conditions.push(eq(inquiries.status, status as "new" | "read" | "replied" | "archived"));
     }
 
     const whereExpr = conditions.length > 0 ? and(...conditions) : undefined;
+    const countWhereExpr = nonStatusConditions.length > 0 ? and(...nonStatusConditions) : undefined;
     const db = dbPostgres();
 
     const [rows, [{ total }], groupedCounts] = await Promise.all([
@@ -47,6 +60,7 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
           message: inquiries.message,
           productId: inquiries.productId,
           productName: products.name,
+          productSlug: products.slug,
           sourcePath: inquiries.sourcePath,
           status: inquiries.status,
           createdAt: inquiries.createdAt,
@@ -54,7 +68,7 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
         .from(inquiries)
         .leftJoin(products, eq(inquiries.productId, products.id))
         .where(whereExpr)
-        .orderBy(desc(inquiries.createdAt))
+        .orderBy(sort === "oldest" ? asc(inquiries.createdAt) : desc(inquiries.createdAt))
         .limit(limit)
         .offset(offset),
       db.select({ total: sql<number>`count(*)::int` }).from(inquiries).where(whereExpr),
@@ -64,8 +78,33 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
           count: sql<number>`count(*)::int`,
         })
         .from(inquiries)
+        .where(countWhereExpr)
         .groupBy(inquiries.status),
     ]);
+
+    const productIds = Array.from(
+      new Set(rows.map((r) => r.productId).filter((id): id is string => Boolean(id))),
+    );
+    const thumbMap = new Map<string, string>();
+    if (productIds.length > 0) {
+      const imgs = await db
+        .select({
+          productId: productImages.productId,
+          provider: media.provider,
+          publicId: media.publicId,
+          version: media.version,
+          format: media.format,
+        })
+        .from(productImages)
+        .innerJoin(media, eq(productImages.mediaId, media.id))
+        .where(inArray(productImages.productId, productIds))
+        .orderBy(desc(productImages.isPrimary), asc(productImages.sortOrder));
+      for (const im of imgs) {
+        if (!thumbMap.has(im.productId)) {
+          thumbMap.set(im.productId, mediaUrl(im, 400));
+        }
+      }
+    }
 
     const counts: Record<"new" | "read" | "replied" | "archived" | "all", number> = {
       new: 0,
@@ -80,7 +119,10 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
     }
 
     return c.json({
-      data: rows,
+      data: rows.map((r) => ({
+        ...r,
+        productThumbUrl: r.productId ? (thumbMap.get(r.productId) ?? null) : null,
+      })),
       counts,
       meta: {
         page,
@@ -89,6 +131,53 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
         hasNext: offset + rows.length < total,
       },
     });
+  });
+
+  router.post("/bulk", async (c) => {
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: { code: "VALIDATION_ERROR", message: "Body JSON tidak valid" } }, 422);
+    }
+
+    const bulkSchema = z.object({
+      ids: z.array(z.string().min(1)).min(1).max(50),
+      action: z.enum(["read", "replied", "archived", "delete"]),
+    });
+    const parsed = bulkSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Payload batch tidak valid",
+            details: parsed.error.flatten().fieldErrors,
+          },
+        },
+        422,
+      );
+    }
+
+    const { ids, action } = parsed.data;
+    const db = dbPostgres();
+    const affected = await db.transaction(async (tx) => {
+      if (action === "delete") {
+        const deleted = await tx
+          .delete(inquiries)
+          .where(inArray(inquiries.id, ids))
+          .returning({ id: inquiries.id });
+        return deleted.length;
+      }
+      const updated = await tx
+        .update(inquiries)
+        .set({ status: action })
+        .where(inArray(inquiries.id, ids))
+        .returning({ id: inquiries.id });
+      return updated.length;
+    });
+
+    return c.json({ data: { affected, action } });
   });
 
   router.patch("/:id/status", async (c) => {

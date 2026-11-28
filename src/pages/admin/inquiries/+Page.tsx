@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { IconSearch } from "@tabler/icons-react";
+import { IconArchive, IconCheck, IconMailOpened, IconSearch, IconTrash } from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
 import { ConfirmationDialog } from "../../../components/admin/confirmation-dialog";
@@ -13,10 +13,11 @@ import {
 import { PageWrapper } from "../../../components/admin/page-wrapper";
 import { AdminPagination } from "../../../components/admin/pagination";
 import { TableSkeleton } from "../../../components/admin/table-skeleton";
+import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../../../components/ui/sheet";
 import { useDebounce } from "../../../hooks/use-debounce";
-import { apiDelete, apiGetRaw, apiPatch } from "../../../lib/api-client";
+import { apiDelete, apiGetRaw, apiPatch, apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 
 interface InquiriesListResponse {
@@ -24,6 +25,8 @@ interface InquiriesListResponse {
   counts: Record<"new" | "read" | "replied" | "archived" | "all", number>;
   meta: { page: number; limit: number; total: number; hasNext: boolean };
 }
+
+type BulkAction = "read" | "replied" | "archived" | "delete";
 
 const TABS: Array<{ key: "new" | "read" | "replied" | "archived" | "all"; label: string }> = [
   { key: "new", label: "Baru" },
@@ -42,6 +45,8 @@ export default function Page() {
   const [selected, setSelected] = useState<InquiryRow | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<InquiryRow | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkConfirm, setBulkConfirm] = useState<BulkAction | null>(null);
 
   const queryParams = new URLSearchParams();
   if (statusTab !== "all") queryParams.set("status", statusTab);
@@ -78,6 +83,56 @@ export default function Page() {
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, action }: { ids: string[]; action: BulkAction }) =>
+      apiPost<{ affected: number; action: BulkAction }>("/api/v1/admin/inquiries/bulk", {
+        ids,
+        action,
+      }),
+    onSuccess: (res) => {
+      if (selected && selectedIds.has(selected.id)) {
+        if (res.action === "delete") {
+          setSelected(null);
+          setMobileSheetOpen(false);
+        } else {
+          setSelected((prev) => (prev ? { ...prev, status: res.action as InquiryRow["status"] } : prev));
+        }
+      }
+      setSelectedIds(new Set());
+      setBulkConfirm(null);
+      void qc.invalidateQueries({ queryKey: ["admin", "inquiries"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
+      toast.success(
+        res.action === "delete"
+          ? `${res.affected} pertanyaan dihapus.`
+          : `${res.affected} pertanyaan diperbarui.`,
+      );
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  function clearSelection() {
+    setSelectedIds(new Set());
+  }
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function runBulk(action: BulkAction) {
+    if (selectedIds.size === 0) return;
+    if (action === "delete") {
+      setBulkConfirm(action);
+      return;
+    }
+    bulkMutation.mutate({ ids: Array.from(selectedIds), action });
+  }
 
   function handleSelect(item: InquiryRow) {
     setSelected(item);
@@ -142,6 +197,66 @@ export default function Page() {
           })}
         </div>
 
+        {/* Batch Action Bar */}
+        {selectedIds.size > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/35 bg-primary/8 px-4 py-2.5">
+            <div className="flex items-center gap-3 text-sm">
+              <span className="font-semibold tabular-nums text-foreground">
+                {selectedIds.size} pertanyaan dipilih
+              </span>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+              >
+                Batal pilih
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={bulkMutation.isPending}
+                onClick={() => runBulk("read")}
+              >
+                <IconMailOpened data-icon="inline-start" className="size-4" />
+                Tandai Dibaca
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={bulkMutation.isPending}
+                onClick={() => runBulk("replied")}
+              >
+                <IconCheck data-icon="inline-start" className="size-4" />
+                Tandai Dibalas
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={bulkMutation.isPending}
+                onClick={() => runBulk("archived")}
+              >
+                <IconArchive data-icon="inline-start" className="size-4" />
+                Arsipkan
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                disabled={bulkMutation.isPending}
+                onClick={() => runBulk("delete")}
+              >
+                <IconTrash data-icon="inline-start" className="size-4" />
+                Hapus
+              </Button>
+            </div>
+          </div>
+        )}
+
         {/* Master-Detail layout */}
         <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-border bg-card lg:grid-cols-[380px_1fr]">
           <div className="border-b border-border lg:border-r lg:border-b-0">
@@ -154,6 +269,8 @@ export default function Page() {
                 <InquiryList
                   items={items}
                   selectedId={selected?.id ?? null}
+                  selectedIds={selectedIds}
+                  onToggleSelect={toggleSelect}
                   onSelect={handleSelect}
                 />
                 {data?.meta && (
@@ -203,6 +320,18 @@ export default function Page() {
           pending={deleteMutation.isPending}
           onConfirm={() => {
             if (deleteTarget) deleteMutation.mutate(deleteTarget.id);
+          }}
+        />
+        <ConfirmationDialog
+          open={Boolean(bulkConfirm)}
+          onOpenChange={(v) => !v && setBulkConfirm(null)}
+          title={`Hapus permanen ${selectedIds.size} pertanyaan?`}
+          description={`${selectedIds.size} pertanyaan terpilih akan dihapus permanen dan tidak bisa dipulihkan.`}
+          confirmLabel="Hapus Permanen"
+          destructive
+          pending={bulkMutation.isPending}
+          onConfirm={() => {
+            if (bulkConfirm) bulkMutation.mutate({ ids: Array.from(selectedIds), action: bulkConfirm });
           }}
         />
       </div>
