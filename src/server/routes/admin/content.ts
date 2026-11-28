@@ -161,7 +161,11 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
       if (q) conds.push(sql`${articles.title} ILIKE ${`%${q}%`}`);
       const where = and(...conds);
 
-      const [rows, [{ total }]] = await Promise.all([
+      const countConds: Array<ReturnType<typeof eq>> = [];
+      if (categoryId) countConds.push(eq(articles.categoryId, categoryId));
+      if (q) countConds.push(sql`${articles.title} ILIKE ${`%${q}%`}`);
+
+      const [rows, [{ total }], statusCountRows] = await Promise.all([
         db
           .select({
             id: articles.id,
@@ -193,7 +197,18 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
           .limit(limit)
           .offset(offset),
         db.select({ total: sql<number>`count(*)::int` }).from(articles).where(where),
+        db
+          .select({
+            all: sql<number>`count(*) filter (where ${articles.deletedAt} is null)::int`,
+            published: sql<number>`count(*) filter (where ${articles.deletedAt} is null and ${articles.status} = 'published')::int`,
+            draft: sql<number>`count(*) filter (where ${articles.deletedAt} is null and ${articles.status} = 'draft')::int`,
+            trashed: sql<number>`count(*) filter (where ${articles.deletedAt} is not null)::int`,
+          })
+          .from(articles)
+          .where(countConds.length > 0 ? and(...countConds) : undefined),
       ]);
+
+      const counts = statusCountRows[0] ?? { all: 0, published: 0, draft: 0, trashed: 0 };
 
       return c.json({
         data: rows.map((r) => ({
@@ -207,11 +222,11 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
                     version: r.coverVersion,
                     format: r.coverFormat,
                   },
-                  400,
+                  800,
                 )
               : null,
         })),
-        meta: { page, limit, total, hasNext: offset + rows.length < total },
+        meta: { page, limit, total, hasNext: offset + rows.length < total, counts },
       });
     }
 

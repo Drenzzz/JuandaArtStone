@@ -1,5 +1,13 @@
 import { useState } from "react";
-import { IconCategory, IconPlus, IconSearch } from "@tabler/icons-react";
+import {
+  IconCategory,
+  IconPlus,
+  IconRestore,
+  IconSearch,
+  IconTrash,
+  IconWorld,
+  IconWorldOff,
+} from "@tabler/icons-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArticleDetailDialog } from "../../../components/admin/articles/article-detail-dialog";
 import { ArticleFormDialog } from "../../../components/admin/articles/article-form-dialog";
@@ -16,13 +24,26 @@ import { Button } from "../../../components/ui/button";
 import { Input } from "../../../components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../../components/ui/select";
 import { useDebounce } from "../../../hooks/use-debounce";
-import { apiDelete, apiGet, apiGetRaw, apiPatch } from "../../../lib/api-client";
+import { apiDelete, apiGet, apiGetRaw, apiPatch, apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 
 interface ArticleListResponse {
   data: AdminArticleRow[];
-  meta: { page: number; limit: number; total: number; hasNext: boolean };
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    hasNext: boolean;
+    counts?: {
+      all: number;
+      published: number;
+      draft: number;
+      trashed: number;
+    };
+  };
 }
+
+type BulkAction = "publish" | "draft" | "trash" | "restore" | "delete_permanent";
 
 const STATUS_ITEMS = {
   all: "Semua Status",
@@ -44,6 +65,8 @@ export default function Page() {
   const [editing, setEditing] = useState<AdminArticleRow | null>(null);
   const [detailItem, setDetailItem] = useState<AdminArticleRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ row: AdminArticleRow; force: boolean } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkConfirm, setBulkConfirm] = useState<BulkAction | null>(null);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["admin", "categories", "articles", false],
@@ -76,14 +99,61 @@ export default function Page() {
   const deleteMutation = useMutation({
     mutationFn: ({ id, force }: { id: string; force: boolean }) =>
       apiDelete(`/api/v1/admin/articles/${id}${force ? "?force=true" : ""}`),
-    onSuccess: () => {
+    onSuccess: (_res, vars) => {
       void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
       void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
       setDeleteTarget(null);
-      toast.success("Artikel dihapus.");
+      toast.success(
+        vars.force ? "Artikel dihapus permanen." : "Artikel dipindahkan ke sampah.",
+      );
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const bulkMutation = useMutation({
+    mutationFn: ({ ids, action }: { ids: string[]; action: BulkAction }) =>
+      apiPost<{ affected: number; action: BulkAction }>("/api/v1/admin/articles/bulk", {
+        ids,
+        action,
+      }),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
+      void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
+      setSelectedIds(new Set());
+      setBulkConfirm(null);
+      toast.success(`${res.affected} artikel berhasil diperbarui.`);
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const items = data?.data ?? [];
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (items.length === 0) return;
+    if (items.every((item) => selectedIds.has(item.id))) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(items.map((item) => item.id)));
+    }
+  }
+
+  function runBulk(action: BulkAction) {
+    if (selectedIds.size === 0) return;
+    if (action === "trash" || action === "delete_permanent") {
+      setBulkConfirm(action);
+      return;
+    }
+    bulkMutation.mutate({ ids: Array.from(selectedIds), action });
+  }
 
   const catItems: Record<string, string> = { __all: "Semua Kategori" };
   for (const c of categories) catItems[c.id] = c.name;
@@ -174,12 +244,91 @@ export default function Page() {
           </Select>
         </div>
 
+        {selectedIds.size > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/35 bg-primary/8 px-4 py-2.5">
+            <div className="flex items-center gap-3 text-sm">
+              <span className="font-semibold tabular-nums text-foreground">
+                {selectedIds.size} artikel dipilih
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground hover:underline"
+              >
+                Batal pilih
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {isTrash ? (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={bulkMutation.isPending}
+                    onClick={() => runBulk("restore")}
+                  >
+                    <IconRestore data-icon="inline-start" className="size-4" />
+                    Pulihkan
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={bulkMutation.isPending}
+                    onClick={() => runBulk("delete_permanent")}
+                  >
+                    <IconTrash data-icon="inline-start" className="size-4" />
+                    Hapus Permanen
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={bulkMutation.isPending}
+                    onClick={() => runBulk("publish")}
+                  >
+                    <IconWorld data-icon="inline-start" className="size-4" />
+                    Terbitkan
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={bulkMutation.isPending}
+                    onClick={() => runBulk("draft")}
+                  >
+                    <IconWorldOff data-icon="inline-start" className="size-4" />
+                    Tarik ke Draft
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    disabled={bulkMutation.isPending}
+                    onClick={() => runBulk("trash")}
+                  >
+                    <IconTrash data-icon="inline-start" className="size-4" />
+                    Hapus Sementara
+                  </Button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         {isLoading ? (
           <TableSkeleton rows={5} cols={5} />
         ) : (
           <ArticleTable
-            items={data?.data ?? []}
+            items={items}
             isTrash={isTrash}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+            onToggleSelectAll={toggleSelectAll}
             onDetail={setDetailItem}
             onEdit={(row) => {
               setEditing(row);
@@ -224,17 +373,37 @@ export default function Page() {
         <ConfirmationDialog
           open={Boolean(deleteTarget)}
           onOpenChange={(v) => !v && setDeleteTarget(null)}
-          title={deleteTarget?.force ? "Hapus Permanen Artikel" : "Pindahkan ke Sampah"}
+          title={deleteTarget?.force ? "Hapus Permanen Artikel" : "Hapus Sementara Artikel"}
           description={
             deleteTarget?.force
-              ? `Hapus permanen "${deleteTarget.row.title}"?`
-              : `Pindahkan "${deleteTarget?.row.title ?? ""}" ke sampah?`
+              ? `Hapus permanen "${deleteTarget.row.title}"? Tindakan ini tidak bisa dibatalkan.`
+              : `Artikel "${deleteTarget?.row.title ?? ""}" akan dipindahkan ke Sampah (hapus sementara) dan disembunyikan dari publik.`
           }
-          confirmLabel={deleteTarget?.force ? "Hapus Permanen" : "Buang"}
+          confirmLabel={deleteTarget?.force ? "Hapus Permanen" : "Hapus Sementara"}
           destructive
           pending={deleteMutation.isPending}
           onConfirm={() => {
             if (deleteTarget) deleteMutation.mutate({ id: deleteTarget.row.id, force: deleteTarget.force });
+          }}
+        />
+        <ConfirmationDialog
+          open={Boolean(bulkConfirm)}
+          onOpenChange={(v) => !v && setBulkConfirm(null)}
+          title={
+            bulkConfirm === "delete_permanent"
+              ? `Hapus permanen ${selectedIds.size} artikel?`
+              : `Hapus sementara ${selectedIds.size} artikel?`
+          }
+          description={
+            bulkConfirm === "delete_permanent"
+              ? `${selectedIds.size} artikel terpilih akan dihapus permanen dan tidak bisa dipulihkan.`
+              : `${selectedIds.size} artikel terpilih akan dipindahkan ke Sampah (hapus sementara).`
+          }
+          confirmLabel={bulkConfirm === "delete_permanent" ? "Hapus Permanen" : "Hapus Sementara"}
+          destructive
+          pending={bulkMutation.isPending}
+          onConfirm={() => {
+            if (bulkConfirm) bulkMutation.mutate({ ids: Array.from(selectedIds), action: bulkConfirm });
           }}
         />
       </div>

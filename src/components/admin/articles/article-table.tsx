@@ -1,6 +1,7 @@
 import { IconEdit, IconEye, IconRestore, IconTrash, IconWorld, IconWorldOff } from "@tabler/icons-react";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
+import { Checkbox } from "../../ui/checkbox";
 import {
   Table,
   TableBody,
@@ -25,12 +26,16 @@ export interface AdminArticleRow {
   seoTitle: string | null;
   seoDescription: string | null;
   thumbUrl: string | null;
+  deletedAt?: string | null;
   updatedAt: string;
 }
 
 export function ArticleTable({
   items,
   isTrash,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
   onDetail,
   onEdit,
   onTogglePublish,
@@ -39,6 +44,9 @@ export function ArticleTable({
 }: {
   items: AdminArticleRow[];
   isTrash: boolean;
+  selectedIds: Set<string>;
+  onToggleSelect: (id: string) => void;
+  onToggleSelectAll: () => void;
   onDetail: (row: AdminArticleRow) => void;
   onEdit: (row: AdminArticleRow) => void;
   onTogglePublish: (row: AdminArticleRow) => void;
@@ -53,11 +61,20 @@ export function ArticleTable({
     );
   }
 
+  const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
+
   return (
     <div className="rounded-lg border border-border bg-card">
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead className="w-10">
+              <Checkbox
+                checked={allSelected}
+                onCheckedChange={onToggleSelectAll}
+                aria-label="Pilih semua artikel di halaman ini"
+              />
+            </TableHead>
             <TableHead className="w-16">Cover</TableHead>
             <TableHead>Judul</TableHead>
             <TableHead>Kategori</TableHead>
@@ -68,7 +85,14 @@ export function ArticleTable({
         </TableHeader>
         <TableBody>
           {items.map((row) => (
-            <TableRow key={row.id}>
+            <TableRow key={row.id} data-state={selectedIds.has(row.id) ? "selected" : undefined}>
+              <TableCell>
+                <Checkbox
+                  checked={selectedIds.has(row.id)}
+                  onCheckedChange={() => onToggleSelect(row.id)}
+                  aria-label={`Pilih ${row.title}`}
+                />
+              </TableCell>
               <TableCell>
                 {row.thumbUrl ? (
                   <img src={row.thumbUrl} alt={row.title} className="size-10 rounded object-cover" />
