@@ -2,7 +2,6 @@ import { IconArrowRight, IconBrandWhatsapp } from "@tabler/icons-react";
 import { cn } from "cn";
 import { useData } from "vike-react/useData";
 import { GuestShell } from "../../components/guest/layout/guest-shell";
-import { CollectionAccordion } from "../../components/sections/collection-accordion";
 import { FeaturedProductsSection } from "../../components/sections/featured-products-section";
 import { FeaturesSection } from "../../components/sections/features-section";
 import { HeroSection } from "../../components/sections/hero-section";
@@ -30,48 +29,46 @@ export default function Page() {
   );
 
   return (
-    <GuestShell settings={settings} overDarkHero>
+    <GuestShell settings={settings}>
       <HeroSection
         heroImageUrl={heroImageUrl}
+        categories={categories}
+        featuredProducts={featuredProducts}
         whatsappNumber={settings.whatsappNumber}
         whatsappMessage={settings.whatsappMessage}
       />
-      <CollectionAccordion categories={categories} />
-      <FeaturedProductsSection products={featuredProducts} />
+      <FeaturedProductsSection products={featuredProducts} categories={categories} />
       <FeaturesSection />
       <LatestContentSection projects={latestProjects} articles={latestArticles} />
 
-      <section className="bg-accent py-20 md:py-28">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-4 md:grid-cols-12 md:items-center md:px-8">
-          <div className="md:col-span-8">
-            <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-5xl">
+      <section className="bg-muted/45 py-16 md:py-20">
+        <div className="mx-auto flex w-full max-w-7xl flex-col justify-between gap-6 px-4 md:flex-row md:items-center md:px-8">
+          <div>
+            <h2 className="max-w-xl font-serif text-2xl leading-snug font-bold tracking-tight text-foreground md:text-3xl">
               {t("home.closingTitle")}
             </h2>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-foreground/80">
+            <p className="mt-2 max-w-lg text-base leading-relaxed text-foreground/75">
               {t("home.closingSubtitle")}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">
+          <div className="flex flex-wrap items-center gap-4">
             {waHref && (
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(
-                  buttonVariants({ variant: "default", size: "lg" }),
-                  "min-h-11 rounded-none px-6",
+                  buttonVariants({ variant: "secondary", size: "lg" }),
+                  "min-h-11 rounded-none px-6 text-sm font-semibold",
                 )}
               >
-                <IconBrandWhatsapp className="size-4" />
+                <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
                 {t("common.askWhatsapp")}
               </a>
             )}
             <a
               href="/contact"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "lg" }),
-                "min-h-11 rounded-none px-6",
-              )}
+              className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold text-foreground underline underline-offset-4 hover:text-primary"
             >
               {t("nav.contact")}
               <IconArrowRight className="size-4" />

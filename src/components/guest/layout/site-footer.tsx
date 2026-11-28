@@ -11,8 +11,8 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
   const socialEntries = Object.entries(settings.socialLinks);
 
   return (
-    <footer className="bg-foreground text-background">
-      <div className="mx-auto w-full max-w-7xl px-4 py-14 md:px-8 md:py-20">
+    <footer className="overflow-hidden bg-foreground text-background">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-16 pb-10 md:px-8 md:pt-20">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3">
@@ -20,50 +20,50 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
                 <img
                   src={settings.logoUrl}
                   alt={settings.businessName}
-                  className="size-9 shrink-0 rounded object-contain"
+                  className="size-8 shrink-0 object-contain"
                 />
               )}
-              <p className="font-serif text-3xl font-bold tracking-tight md:text-4xl">
+              <p className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
                 {settings.businessName}
               </p>
             </div>
-            <p className="mt-4 max-w-md text-base leading-relaxed text-background/80">
+            <p className="mt-4 max-w-md text-base leading-relaxed text-background/75">
               {settings.description || t("brand.tagline")}
             </p>
           </div>
 
           <div className="lg:col-span-3">
-            <h2 className="text-sm font-semibold tracking-wide text-background/70">
+            <h2 className="text-sm font-semibold text-background/70">
               {t("nav.menu")}
             </h2>
             <ul className="mt-4 flex flex-col gap-2.5 text-base">
               <li>
-                <a href="/catalog" className="hover:underline">
+                <a href="/catalog" className="text-background/90 hover:text-background hover:underline">
                   {t("nav.catalog")}
                 </a>
               </li>
               <li>
-                <a href="/articles" className="hover:underline">
-                  {t("nav.articles")}
-                </a>
-              </li>
-              <li>
-                <a href="/portfolio" className="hover:underline">
+                <a href="/portfolio" className="text-background/90 hover:text-background hover:underline">
                   {t("nav.portfolio")}
                 </a>
               </li>
               <li>
-                <a href="/about" className="hover:underline">
+                <a href="/articles" className="text-background/90 hover:text-background hover:underline">
+                  {t("nav.articles")}
+                </a>
+              </li>
+              <li>
+                <a href="/about" className="text-background/90 hover:text-background hover:underline">
                   {t("nav.about")}
                 </a>
               </li>
               <li>
-                <a href="/contact" className="hover:underline">
+                <a href="/contact" className="text-background/90 hover:text-background hover:underline">
                   {t("nav.contact")}
                 </a>
               </li>
               <li>
-                <a href="/privacy" className="hover:underline">
+                <a href="/privacy" className="text-background/90 hover:text-background hover:underline">
                   {t("privacy.title")}
                 </a>
               </li>
@@ -71,7 +71,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
           </div>
 
           <div className="lg:col-span-4">
-            <h2 className="text-sm font-semibold tracking-wide text-background/70">
+            <h2 className="text-sm font-semibold text-background/70">
               {t("contact.infoTitle")}
             </h2>
             <div className="mt-4 flex flex-col gap-3 text-base text-background/85">
@@ -83,7 +83,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
               ) : (
                 <p className="text-sm text-background/60">{t("common.notProvided")}</p>
               )}
-              {settings.openingHours && <p className="text-sm">{settings.openingHours}</p>}
+              {settings.openingHours && <p className="text-sm text-background/75">{settings.openingHours}</p>}
               {waHref && (
                 <a
                   href={waHref}
@@ -114,7 +114,14 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-background/15 pt-8 text-sm text-background/65 md:flex-row md:items-center">
+        <p
+          aria-hidden="true"
+          className="mt-16 select-none font-serif text-[clamp(2.4rem,9.2vw,8.5rem)] leading-[0.88] font-bold tracking-tight text-background/12"
+        >
+          {settings.businessName}
+        </p>
+
+        <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-background/15 pt-6 text-sm text-background/65 md:flex-row md:items-center">
           <p>&copy; {new Date().getFullYear()} {settings.businessName}.</p>
           <a href="/privacy" className="hover:underline">
             {t("privacy.title")}

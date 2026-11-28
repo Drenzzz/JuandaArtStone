@@ -333,3 +333,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+
+@keyframes jas-shutter-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.jas-shutter-reveal {
+  animation: jas-shutter-reveal 1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jas-shutter-reveal {
+    animation: none;
+  }
+}

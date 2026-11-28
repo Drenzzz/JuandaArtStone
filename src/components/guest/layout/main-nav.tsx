@@ -17,8 +17,8 @@ export interface MainNavProps {
 
 const NAV_ITEMS = [
   { href: "/catalog", label: () => t("nav.catalog") },
-  { href: "/articles", label: () => t("nav.articles") },
   { href: "/portfolio", label: () => t("nav.portfolio") },
+  { href: "/articles", label: () => t("nav.articles") },
   { href: "/about", label: () => t("nav.about") },
   { href: "/contact", label: () => t("nav.contact") },
 ];
@@ -35,7 +35,7 @@ export function MainNav({
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
+    const onScroll = () => setScrolled(window.scrollY > 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -52,8 +52,10 @@ export function MainNav({
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
         isTransparent
-          ? "bg-gradient-to-b from-black/80 to-transparent py-5 text-white"
-          : "border-b border-border bg-background/95 py-3 text-foreground backdrop-blur-md",
+          ? "bg-gradient-to-b from-black/75 to-transparent py-5 text-white"
+          : scrolled
+            ? "border-b border-border/80 bg-background py-3 text-foreground"
+            : "bg-background/95 py-4 text-foreground",
       )}
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 md:px-8">
@@ -65,13 +67,13 @@ export function MainNav({
             <img
               src={logoUrl}
               alt={siteName}
-              className="size-8 shrink-0 rounded object-contain"
+              className="size-7 shrink-0 object-contain"
             />
           )}
           <span>{siteName}</span>
         </a>
 
-        <nav aria-label={t("nav.menu")} className="hidden items-center gap-8 md:flex">
+        <nav aria-label={t("nav.menu")} className="hidden items-center gap-7 md:flex">
           {NAV_ITEMS.map((item) => {
             const active =
               urlPathname === item.href || urlPathname.startsWith(`${item.href}/`);
@@ -81,8 +83,14 @@ export function MainNav({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-xs font-bold tracking-[0.2em] uppercase transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  active && "underline decoration-primary decoration-2 underline-offset-4",
+                  "text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isTransparent
+                    ? "text-white/85 hover:text-white"
+                    : "text-foreground/75 hover:text-foreground",
+                  active &&
+                    (isTransparent
+                      ? "text-white underline decoration-white decoration-2 underline-offset-4"
+                      : "text-foreground underline decoration-primary decoration-2 underline-offset-4"),
                 )}
               >
                 {item.label()}
@@ -98,11 +106,11 @@ export function MainNav({
               target="_blank"
               rel="noopener noreferrer"
               className={cn(
-                buttonVariants({ variant: isTransparent ? "secondary" : "default", size: "lg" }),
-                "min-h-11 rounded-none px-5 text-xs font-semibold tracking-wider uppercase",
+                buttonVariants({ variant: "secondary", size: "default" }),
+                "min-h-10 rounded-none px-4 text-xs font-semibold",
               )}
             >
-              <IconBrandWhatsapp className="size-4" />
+              <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
               {t("nav.whatsappCta")}
             </a>
           )}
@@ -151,11 +159,11 @@ export function MainNav({
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(
-                      buttonVariants({ variant: "default", size: "lg" }),
+                      buttonVariants({ variant: "secondary", size: "lg" }),
                       "mt-4 min-h-11 w-full rounded-none",
                     )}
                   >
-                    <IconBrandWhatsapp className="size-4" />
+                    <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
                     {t("nav.whatsappCta")}
                   </a>
                 )}
