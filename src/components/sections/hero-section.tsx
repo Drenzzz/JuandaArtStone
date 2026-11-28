@@ -1,168 +1,131 @@
+import { useEffect, useRef } from "react";
 import { IconArrowRight, IconBrandWhatsapp } from "@tabler/icons-react";
 import { cn } from "cn";
-import type { PublicCategoryItem, PublicProductCard } from "../../database/drizzle/queries/public";
-import { mediaUrl } from "../../lib/cdn";
+import { gsap, prefersReducedMotion } from "../../lib/gsap";
 import { t } from "../../lib/messages/id";
 import { buildGeneralWhatsappMessage, buildWhatsappUrl } from "../../lib/whatsapp";
+import { AsciiStoneCanvas } from "../ui/ascii-stone-canvas";
 import { buttonVariants } from "../ui/button";
-
-interface SpecimenTile {
-  id: string;
-  label: string;
-  href: string;
-  imgUrl: string | null;
-  swatchClass: string;
-}
-
-const SWATCH_CLASSES = [
-  "bg-[#2d2926] text-[#f5efe6]",
-  "bg-[#dfd5c6] text-[#26201c]",
-  "bg-[#515a4d] text-[#f4f1ea]",
-] as const;
+import { MagneticButton } from "../ui/magnetic-button";
 
 export function HeroSection({
-  heroImageUrl,
-  featuredProducts = [],
   whatsappNumber,
   whatsappMessage,
 }: {
-  heroImageUrl?: string | null;
-  categories?: PublicCategoryItem[];
-  featuredProducts?: PublicProductCard[];
   whatsappNumber?: string | null;
   whatsappMessage?: string | null;
 }) {
+  const rootRef = useRef<HTMLElement>(null);
+
   const waHref = buildWhatsappUrl(
     whatsappNumber,
     buildGeneralWhatsappMessage(whatsappMessage),
   );
 
-  const tiles: SpecimenTile[] = featuredProducts
-    .filter((p) => Boolean(p.primaryImage))
-    .slice(0, 3)
-    .map((p, idx) => ({
-      id: `prod-${p.id}`,
-      label: p.name,
-      href: `/catalog/${p.slug}`,
-      imgUrl: p.primaryImage ? mediaUrl(p.primaryImage, 800) : null,
-      swatchClass: SWATCH_CLASSES[idx % SWATCH_CLASSES.length],
-    }));
+  useEffect(() => {
+    if (!rootRef.current || prefersReducedMotion()) return;
 
-  if (tiles.length === 0 && heroImageUrl) {
-    tiles.push({
-      id: "hero-fallback",
-      label: t("brand.name"),
-      href: "/catalog",
-      imgUrl: heroImageUrl,
-      swatchClass: SWATCH_CLASSES[0],
-    });
-  }
+    const ctx = gsap.context(() => {
+      gsap.to(".hero-media", {
+        yPercent: 12,
+        ease: "none",
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
 
-  const leadTile = tiles[0];
-  const secondaryTiles = tiles.slice(1, 3);
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      tl.from(".hero-frame", { scale: 0.985, opacity: 0.85, duration: 0.8 })
+        .from(".hero-title", { yPercent: 105, opacity: 0, duration: 0.9 }, "-=0.6")
+        .from(".hero-copy", { y: 18, opacity: 0, duration: 0.7 }, "-=0.5")
+        .from(".hero-cta", { y: 14, opacity: 0, duration: 0.5, stagger: 0.08 }, "-=0.45")
+        .from(".hero-ascii", { opacity: 0, duration: 0.7 }, "-=0.4");
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section className="bg-background pt-20 text-foreground md:pt-16">
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 md:min-h-[76dvh] md:grid-cols-12">
-        <div className="flex flex-col justify-between px-4 py-10 md:col-span-6 md:px-8 md:py-16 md:pr-10">
-          <div className="max-w-xl pt-2 md:pt-6">
-            <h1 className="font-serif text-4xl leading-[0.98] font-bold tracking-tight text-foreground sm:text-5xl lg:text-[clamp(3rem,4.4vw,4.25rem)]">
-              {t("brand.heroTitle")}
-            </h1>
+    <section
+      ref={rootRef}
+      className="bg-background pt-20 pb-8 text-foreground sm:pt-24 sm:pb-10"
+    >
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8">
+        <div className="hero-frame relative flex min-h-[74dvh] items-end overflow-hidden rounded-3xl bg-neutral-950 text-white">
+          <div className="hero-media absolute inset-0 z-0">
+            <img
+              src="/images/hero-stone.jpg"
+              alt="Galeri batu alam andesit dan travertine Juanda Art Stone"
+              width={1920}
+              height={1080}
+              fetchPriority="high"
+              className="h-full w-full scale-110 object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-tr from-neutral-950/90 via-neutral-950/45 to-neutral-950/15"
+            />
           </div>
 
-          <div className="mt-8 flex flex-col gap-6 md:mt-12">
-            <p className="max-w-md text-base leading-relaxed text-foreground/80 md:text-lg">
-              {t("brand.heroSubtitle")}
-            </p>
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                href="/catalog"
-                className={cn(
-                  buttonVariants({ variant: "default", size: "lg" }),
-                  "min-h-11 rounded-none px-7 text-sm font-semibold",
-                )}
-              >
-                {t("common.viewCatalog")}
-                <IconArrowRight data-icon="inline-end" className="size-4" />
-              </a>
-              {waHref && (
-                <a
-                  href={waHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "min-h-11 rounded-none px-6 text-sm font-semibold",
-                  )}
-                >
-                  <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
-                  {t("common.askWhatsapp")}
-                </a>
-              )}
-            </div>
-          </div>
-        </div>
+          <div className="relative z-10 flex w-full flex-col justify-between gap-8 p-6 sm:p-10 lg:flex-row lg:items-end lg:p-14">
+            <div className="max-w-2xl">
+              <div className="overflow-hidden">
+                <h1 className="hero-title font-serif text-4xl leading-[1.02] font-bold tracking-tight text-white sm:text-5xl lg:text-6xl xl:text-7xl">
+                  {t("brand.heroTitle")}
+                </h1>
+              </div>
 
-        <div className="bg-muted/65 px-4 py-8 md:col-span-6 md:flex md:items-center md:px-8 md:py-12">
-          <div className="grid w-full grid-cols-12 items-stretch gap-3 sm:gap-4">
-            {leadTile && (
-              <a
-                href={leadTile.href}
-                className={cn(
-                  "jas-shutter-reveal group relative overflow-hidden",
-                  secondaryTiles.length > 0 ? "col-span-7 aspect-[4/5]" : "col-span-12 aspect-[4/3]",
-                  leadTile.swatchClass,
-                )}
-              >
-                {leadTile.imgUrl ? (
-                  <img
-                    src={leadTile.imgUrl}
-                    alt={leadTile.label}
-                    width={800}
-                    height={1000}
-                    fetchPriority="high"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="flex h-full items-end p-5">
-                    <span className="font-serif text-2xl font-bold">{leadTile.label}</span>
+              <p className="hero-copy mt-4 max-w-xl text-base leading-relaxed text-white/85 md:text-lg">
+                {t("brand.heroSubtitle")}
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                <div className="hero-cta">
+                  <MagneticButton>
+                    <a
+                      href="/catalog"
+                      className={cn(
+                        buttonVariants({ variant: "default", size: "lg" }),
+                        "min-h-11 rounded-full px-6 text-sm font-semibold",
+                      )}
+                    >
+                      {t("common.viewCatalog")}
+                      <IconArrowRight className="size-4" />
+                    </a>
+                  </MagneticButton>
+                </div>
+
+                {waHref && (
+                  <div className="hero-cta">
+                    <MagneticButton>
+                      <a
+                        href={waHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          buttonVariants({ variant: "outline", size: "lg" }),
+                          "min-h-11 rounded-full border-white/35 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 hover:text-white",
+                        )}
+                      >
+                        <IconBrandWhatsapp className="size-4" />
+                        {t("common.askWhatsapp")}
+                      </a>
+                    </MagneticButton>
                   </div>
                 )}
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent p-4 text-white">
-                  <span className="font-serif text-base font-semibold">{leadTile.label}</span>
-                </div>
-              </a>
-            )}
-
-            {secondaryTiles.length > 0 && (
-              <div className="col-span-5 grid grid-rows-2 gap-3 sm:gap-4">
-                {secondaryTiles.map((tile) => (
-                  <a
-                    key={tile.id}
-                    href={tile.href}
-                    className={cn("group relative h-full overflow-hidden", tile.swatchClass)}
-                  >
-                    {tile.imgUrl ? (
-                      <img
-                        src={tile.imgUrl}
-                        alt={tile.label}
-                        width={600}
-                        height={500}
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                      />
-                    ) : (
-                      <div className="flex h-full items-end p-3">
-                        <span className="font-serif text-sm font-semibold">{tile.label}</span>
-                      </div>
-                    )}
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-3 text-white">
-                      <span className="line-clamp-1 text-xs font-medium">{tile.label}</span>
-                    </div>
-                  </a>
-                ))}
               </div>
-            )}
+            </div>
+
+            <div className="hero-ascii hidden rounded-2xl border border-white/15 bg-neutral-950/55 p-4 backdrop-blur-sm lg:block">
+              <AsciiStoneCanvas
+                cols={30}
+                rows={7}
+                className="text-white/55 transition-colors hover:text-white/80"
+              />
+            </div>
           </div>
         </div>
       </div>

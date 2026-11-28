@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { domMax, LazyMotion } from "motion/react";
 import type { PublicBusinessSettings } from "../../../database/drizzle/queries/public";
 import { MainNav } from "./main-nav";
 import { SiteFooter } from "./site-footer";
@@ -23,25 +24,27 @@ export function GuestShell({
   }, []);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
-      <SkipLink />
-      {mounted && (
-        <Suspense fallback={null}>
-          <SmoothScroll />
-          <PageTransitionOverlay />
-        </Suspense>
-      )}
-      <MainNav
-        siteName={settings.siteName}
-        logoUrl={settings.logoUrl}
-        whatsappNumber={settings.whatsappNumber}
-        whatsappMessage={settings.whatsappMessage}
-        overDarkHero={overDarkHero}
-      />
-      <main id="main-content" className="flex-1">
-        {children}
-      </main>
-      <SiteFooter settings={settings} />
-    </div>
+    <LazyMotion features={domMax}>
+      <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
+        <SkipLink />
+        {mounted && (
+          <Suspense fallback={null}>
+            <SmoothScroll />
+            <PageTransitionOverlay />
+          </Suspense>
+        )}
+        <MainNav
+          siteName={settings.siteName}
+          logoUrl={settings.logoUrl}
+          whatsappNumber={settings.whatsappNumber}
+          whatsappMessage={settings.whatsappMessage}
+          overDarkHero={overDarkHero}
+        />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter settings={settings} />
+      </div>
+    </LazyMotion>
   );
 }

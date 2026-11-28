@@ -47,6 +47,27 @@ async function ensureMedia(
   return inserted.id;
 }
 
+async function ensureLocalMedia(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  publicPath: string,
+): Promise<string> {
+  const [existing] = await tx.select({ id: media.id }).from(media).where(eq(media.publicId, publicPath)).limit(1);
+  if (existing) return existing.id;
+  const [inserted] = await tx
+    .insert(media)
+    .values({
+      provider: "local",
+      publicId: publicPath,
+      version: 1,
+      format: "jpg",
+      width: 1200,
+      height: 900,
+      bytes: 850000,
+    })
+    .returning({ id: media.id });
+  return inserted.id;
+}
+
 async function seed() {
   await db.transaction(async (tx) => {
     const prodCats = [
@@ -205,36 +226,59 @@ async function seed() {
 
     const seedArticles = [
       {
-        title: "Panduan Memilih Andesit",
+        title: "Panduan Memilih Andesit untuk Fasad & Lantai",
         slug: "panduan-memilih-andesit",
         catSlug: "panduan-batu-alam",
-        excerpt: "Tips memilih jenis dan ketebalan batu andesit sesuai kebutuhan fasad dan lantai.",
+        coverPath: "/images/articles/andesit-fasad.jpg",
+        excerpt: "Tips memilih jenis, finishing, dan ketebalan batu andesit sesuai kebutuhan fasad dan lantai.",
+        bodyHtml:
+          "<p>Batu andesit menjadi pilihan utama arsitek di iklim tropis karena kepadatan mineralnya yang tinggi dan warna abu-abu arsitektural yang tenang.</p><h2>Pilih Finishing Sesuai Area</h2><ul><li><strong>Andesit Bakar (Flamed):</strong> Ideal untuk fasad eksterior, carport, dan tangga luar karena berpori kesat dan anti-slip.</li><li><strong>Andesit Honed / Poles:</strong> Cocok untuk dinding interior, lobi, dan teras tertutup dengan tampilan lebih halus.</li></ul><p>Untuk dinding fasad, ketebalan 1,5–2 cm sudah memadai, sedangkan carport disarankan minimal 2–3 cm.</p>",
         readingMinutes: 5,
       },
       {
-        title: "Cara Merawat Batu Alam",
+        title: "Cara Merawat & Coating Batu Alam Bebas Lumut",
         slug: "cara-merawat-batu-alam",
         catSlug: "perawatan-pemasangan",
-        excerpt: "Langkah pembersihan dan coating berkala agar batu alam bebas lumut.",
+        coverPath: "/images/articles/perawatan-coating.jpg",
+        excerpt: "Langkah pembersihan rutin dan aplikasi coating berkala agar pori batu alam terlindungi.",
+        bodyHtml:
+          "<p>Batu alam yang terpasang di area terbuka menghadapi paparan hujan dan matahari langsung. Perawatan berkala menjaga warna alami batu tetap hidup tanpa menutup karakter teksturnya.</p><h2>Tahapan Coating yang Tepat</h2><ol><li>Pastikan permukaan batu kering sempurna dan bebas debu atau lumut.</li><li>Gunakan kuas halus atau spray untuk aplikasi coating matte / natural look secara merata.</li><li>Ulangi pelapisan setiap 18–24 bulan pada area eksterior yang lembap.</li></ol>",
         readingMinutes: 4,
       },
       {
-        title: "Inspirasi Dinding Batu Alam",
+        title: "Inspirasi Dinding Batu Alam Ruang Tamu",
         slug: "inspirasi-dinding-batu-alam",
         catSlug: "inspirasi-desain",
-        excerpt: "Ide kombinasi tekstur batu alam untuk dinding ruang tamu dan fasad.",
+        coverPath: "/images/articles/dinding-interior.jpg",
+        excerpt: "Ide memadukan palimanan dan travertine honed untuk dinding interior yang hangat.",
+        bodyHtml:
+          "<p>Dinding aksen dari batu palimanan atau travertine honed menghadirkan nuansa organik yang menyatu dengan furnitur kayu dan pencahayaan alami ruang tamu.</p><p>Pemasangan dengan nat tipis 2 mm memberi kesan bidang batu utuh tanpa terlihat ramai.</p>",
         readingMinutes: 3,
       },
       {
-        title: "Tren Lantai Batu Alam",
+        title: "Tren Lantai Batu Alam Anti-Slip untuk Teras",
         slug: "tren-lantai-batu-alam",
         catSlug: "inspirasi-desain",
-        excerpt: "Pilihan batu alam anti-slip untuk teras, carport, dan area kolam renang.",
+        coverPath: "/images/articles/lantai-carport.jpg",
+        excerpt: "Pilihan batu alam bertekstur kesat untuk teras, jalur taman, dan area carport modern.",
+        bodyHtml:
+          "<p>Lantai eksterior membutuhkan material yang aman dipijak saat hujan namun tetap mudah dibersihkan. Potongan presisi 30×60 cm atau 40×60 cm dengan finishing bakar menciptakan garis arsitektural yang rapi.</p>",
+        readingMinutes: 4,
+      },
+      {
+        title: "Mengenal Batu Hijau Sukabumi untuk Kolam Renang",
+        slug: "batu-hijau-sukabumi-kolam-renang",
+        catSlug: "panduan-batu-alam",
+        coverPath: "/images/articles/kolam-sukabumi.jpg",
+        excerpt: "Keunggulan batu hijau Sukabumi yang menjaga air kolam tetap sejuk dan tampil alami.",
+        bodyHtml:
+          "<p>Batu hijau Sukabumi (Green Sukabumi Stone) populer untuk kolam renang vila dan resor karena kandungan mineral zeolit alaminya mampu membantu menjernihkan air serta menjaga suhu pijakan tetap sejuk di bawah terik matahari.</p><p>Kombinasikan dengan tepi kolam batu basalt gelap untuk kontras bingkai yang tegas.</p>",
         readingMinutes: 4,
       },
     ];
     for (const a of seedArticles) {
-      const coverMediaId = await ensureMedia(tx, `jas-art-${a.slug}`);
+      const coverMediaId = await ensureLocalMedia(tx, a.coverPath);
+      const plain = a.bodyHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       await tx
         .insert(articles)
         .values({
@@ -243,13 +287,27 @@ async function seed() {
           categoryId: artCatMap.get(a.catSlug)!,
           coverMediaId,
           excerptPlain: a.excerpt,
-          bodyHtml: `<p>${a.excerpt}</p>`,
-          bodyPlain: a.excerpt,
+          bodyHtml: a.bodyHtml,
+          bodyPlain: plain,
           readingMinutes: a.readingMinutes,
           status: "published",
           publishedAt: now,
         })
-        .onConflictDoNothing({ target: articles.slug });
+        .onConflictDoUpdate({
+          target: articles.slug,
+          set: {
+            title: a.title,
+            categoryId: artCatMap.get(a.catSlug)!,
+            coverMediaId,
+            excerptPlain: a.excerpt,
+            bodyHtml: a.bodyHtml,
+            bodyPlain: plain,
+            readingMinutes: a.readingMinutes,
+            status: "published",
+            deletedAt: null,
+            updatedAt: now,
+          },
+        });
     }
 
     const seedProjects = [
@@ -324,38 +382,210 @@ async function seed() {
       .values({ id: 1, siteName: "Juanda Art Stone", businessName: "Juanda Art Stone" })
       .onConflictDoNothing({ target: businessSettings.id });
 
+    const minsAgo = (m: number) => new Date(now.getTime() - m * 60_000);
+    const hoursAgo = (h: number) => new Date(now.getTime() - h * 3_600_000);
+    const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000);
+
     const seedInquiries = [
       {
         name: "Budi Santoso",
         phone: "6281200000001",
-        message: "Mohon info ketersediaan Andesit Abu Bakar untuk area 40 m2.",
+        email: "budi.santoso@example.com",
+        message: "Mohon info ketersediaan Andesit Abu Bakar untuk area 40 m2 di proyek Kemang.",
         productId: productIdBySlug.get("andesit-abu-bakar") ?? null,
         sourcePath: "/catalog/andesit-abu-bakar",
         status: "new" as const,
+        createdAt: minsAgo(14),
+      },
+      {
+        name: "Rina Kusuma",
+        phone: "6281200000005",
+        email: "rina.kusuma@arsitek.id",
+        message: "Halo admin, kami butuh 120 m2 batu andesit bakar ukuran 30x60 untuk carport rumah klien di BSD. Apakah stok ready minggu ini?",
+        productId: productIdBySlug.get("andesit-abu-bakar") ?? null,
+        sourcePath: "/catalog/andesit-abu-bakar",
+        status: "new" as const,
+        createdAt: minsAgo(48),
+      },
+      {
+        name: "Agus Pratama",
+        phone: "6281300000006",
+        email: null,
+        message: "Bisa kirim sampel fisik batu paras jogja dan palimanan ke studio kami di Pondok Indah?",
+        productId: null,
+        sourcePath: "/contact",
+        status: "new" as const,
+        createdAt: hoursAgo(2),
+      },
+      {
+        name: "Nadia Permata",
+        phone: "6281500000007",
+        email: "nadia@permata-interior.co.id",
+        message: "Mau tanya estimasi pengiriman marmer putih ke Surabaya untuk kebutuhan lobby kantor 85 m2.",
+        productId: productIdBySlug.get("marmer-putih") ?? null,
+        sourcePath: "/catalog/marmer-putih",
+        status: "new" as const,
+        createdAt: hoursAgo(5),
+      },
+      {
+        name: "Fajar Nugroho",
+        phone: "6281700000008",
+        email: null,
+        message: "Apakah menerima jasa pemasangan sekaligus untuk dinding fasad lantai 2 ukuran 35 m2 di Bekasi?",
+        productId: null,
+        sourcePath: "/portfolio",
+        status: "new" as const,
+        createdAt: hoursAgo(9),
+      },
+      {
+        name: "Tania Wibowo",
+        phone: "6281800000009",
+        email: "tania.wibowo@gmail.com",
+        message: "Saya lihat proyek kolam renang pribadi di portofolio. Untuk bibir kolam pakai batu jenis apa ya yang tidak licin?",
+        productId: null,
+        sourcePath: "/portfolio/kolam-renang-pribadi",
+        status: "new" as const,
+        createdAt: daysAgo(1),
+      },
+      {
+        name: "Dimas Saputra",
+        phone: "6281900000010",
+        email: "dimas.s@kontraktor.id",
+        message: "Butuh penawaran resmi batu candi dan palimanan untuk proyek masjid di Bogor, total sekitar 210 m2.",
+        productId: productIdBySlug.get("batu-palimanan") ?? null,
+        sourcePath: "/catalog/batu-palimanan",
+        status: "new" as const,
+        createdAt: daysAgo(1),
       },
       {
         name: "Siti Rahma",
         phone: "6281200000002",
+        email: "siti.rahma@example.com",
         message: "Apakah Marmer Putih tersedia dalam ukuran 60x60?",
         productId: productIdBySlug.get("marmer-putih") ?? null,
         sourcePath: "/catalog/marmer-putih",
         status: "read" as const,
+        createdAt: daysAgo(2),
+      },
+      {
+        name: "Eko Prasetyo",
+        phone: "6282100000011",
+        email: null,
+        message: "Batu palimanan rata alam ada ketebalan 2 cm? Kami perlu untuk pilar teras.",
+        productId: productIdBySlug.get("batu-palimanan") ?? null,
+        sourcePath: "/catalog/batu-palimanan",
+        status: "read" as const,
+        createdAt: daysAgo(3),
+      },
+      {
+        name: "Maya Anggraini",
+        phone: "6282200000012",
+        email: "maya@studioanggraini.com",
+        message: "Tolong info jam operasional showroom di akhir pekan, kami berencana survey material hari Sabtu.",
+        productId: null,
+        sourcePath: "/contact",
+        status: "read" as const,
+        createdAt: daysAgo(4),
+      },
+      {
+        name: "Rizky Ramadhan",
+        phone: "6285200000013",
+        email: null,
+        message: "Mau konsultasi finishing coating doff vs glossy untuk andesit di area outdoor yang kena hujan langsung.",
+        productId: productIdBySlug.get("andesit-abu-bakar") ?? null,
+        sourcePath: "/articles/cara-merawat-batu-alam",
+        status: "read" as const,
+        createdAt: daysAgo(5),
+      },
+      {
+        name: "Lina Marlina",
+        phone: "6285600000014",
+        email: "lina.marlina@yahoo.com",
+        message: "Apakah ada minimal order untuk pengiriman ke area Tangerang Selatan?",
+        productId: null,
+        sourcePath: "/catalog",
+        status: "read" as const,
+        createdAt: daysAgo(6),
       },
       {
         name: "Hendri Wijaya",
         phone: "6281200000003",
+        email: "hendri.w@villa.id",
         message: "Ingin konsultasi rekomendasi batu alam untuk area kolam renang.",
         productId: null,
         sourcePath: "/contact",
         status: "replied" as const,
+        createdAt: daysAgo(7),
+      },
+      {
+        name: "Bagus Setiawan",
+        phone: "6285700000015",
+        email: "bagus@setiawanbuild.com",
+        message: "Sudah terima katalog PDF-nya, lanjut diskusi qty 90 m2 andesit polos bakar untuk fasad ruko.",
+        productId: productIdBySlug.get("andesit-abu-bakar") ?? null,
+        sourcePath: "/catalog/andesit-abu-bakar",
+        status: "replied" as const,
+        createdAt: daysAgo(9),
+      },
+      {
+        name: "Putri Maharani",
+        phone: "6285800000016",
+        email: "putri.m@gmail.com",
+        message: "Terima kasih penawarannya, jadwal survey lokasi kami konfirmasi hari Kamis jam 10 pagi.",
+        productId: null,
+        sourcePath: "/contact",
+        status: "replied" as const,
+        createdAt: daysAgo(11),
+      },
+      {
+        name: "Yoga Mahendra",
+        phone: "6287700000017",
+        email: null,
+        message: "Bisa sekalian pesan lem batu alam dan coating anti lumutnya?",
+        productId: productIdBySlug.get("batu-palimanan") ?? null,
+        sourcePath: "/catalog/batu-palimanan",
+        status: "replied" as const,
+        createdAt: daysAgo(13),
+      },
+      {
+        name: "Kartika Sari",
+        phone: "6287800000018",
+        email: "kartika@sarihome.id",
+        message: "Apakah marmer putih bisa dipotong custom ukuran 40x80 untuk anak tangga?",
+        productId: productIdBySlug.get("marmer-putih") ?? null,
+        sourcePath: "/catalog/marmer-putih",
+        status: "replied" as const,
+        createdAt: daysAgo(15),
       },
       {
         name: "Dewi Lestari",
         phone: "6281200000004",
+        email: null,
         message: "Tanya pilihan batu palimanan untuk dinding taman belakang.",
         productId: productIdBySlug.get("batu-palimanan") ?? null,
         sourcePath: "/catalog/batu-palimanan",
         status: "archived" as const,
+        createdAt: daysAgo(18),
+      },
+      {
+        name: "Andi Kurniawan",
+        phone: "6289500000019",
+        email: "andi.k@example.com",
+        message: "Mohon info estimasi waktu kirim ke Bandung untuk 50 dus batu alam.",
+        productId: null,
+        sourcePath: "/contact",
+        status: "archived" as const,
+        createdAt: daysAgo(21),
+      },
+      {
+        name: "Ratna Dewi",
+        phone: "6289600000020",
+        email: null,
+        message: "Apakah ada promo atau paket untuk renovasi teras rumah ukuran 25 m2?",
+        productId: productIdBySlug.get("andesit-abu-bakar") ?? null,
+        sourcePath: "/catalog/andesit-abu-bakar",
+        status: "archived" as const,
+        createdAt: daysAgo(25),
       },
     ];
     for (const inq of seedInquiries) {

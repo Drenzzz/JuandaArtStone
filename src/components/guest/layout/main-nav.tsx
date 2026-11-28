@@ -50,15 +50,13 @@ export function MainNav({
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-colors duration-200",
+        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
         isTransparent
           ? "bg-gradient-to-b from-black/75 to-transparent py-5 text-white"
-          : scrolled
-            ? "border-b border-border/80 bg-background py-3 text-foreground"
-            : "bg-background/95 py-4 text-foreground",
+          : "border-b border-border/80 bg-background/95 py-3 text-foreground backdrop-blur-md",
       )}
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 md:px-8">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="/"
           className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -67,7 +65,7 @@ export function MainNav({
             <img
               src={logoUrl}
               alt={siteName}
-              className="size-7 shrink-0 object-contain"
+              className="size-8 shrink-0 rounded-lg object-contain"
             />
           )}
           <span>{siteName}</span>
@@ -89,7 +87,7 @@ export function MainNav({
                     : "text-foreground/75 hover:text-foreground",
                   active &&
                     (isTransparent
-                      ? "text-white underline decoration-white decoration-2 underline-offset-4"
+                      ? "text-white underline decoration-primary decoration-2 underline-offset-4"
                       : "text-foreground underline decoration-primary decoration-2 underline-offset-4"),
                 )}
               >
@@ -107,7 +105,7 @@ export function MainNav({
               rel="noopener noreferrer"
               className={cn(
                 buttonVariants({ variant: "secondary", size: "default" }),
-                "min-h-10 rounded-none px-4 text-xs font-semibold",
+                "min-h-10 rounded-full px-5 text-xs font-semibold",
               )}
             >
               <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
@@ -124,7 +122,7 @@ export function MainNav({
                   variant="ghost"
                   size="icon"
                   aria-label={t("nav.menu")}
-                  className={cn("min-h-11 min-w-11", isTransparent && "text-white hover:bg-white/10")}
+                  className={cn("min-h-11 min-w-11 rounded-full", isTransparent && "text-white hover:bg-white/10")}
                 />
               }
             >
@@ -145,7 +143,7 @@ export function MainNav({
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center text-base font-medium",
+                        "flex min-h-11 items-center rounded-lg px-2 text-base font-medium",
                         active && "text-primary underline decoration-primary decoration-2 underline-offset-4",
                       )}
                     >
@@ -160,7 +158,7 @@ export function MainNav({
                     rel="noopener noreferrer"
                     className={cn(
                       buttonVariants({ variant: "secondary", size: "lg" }),
-                      "mt-4 min-h-11 w-full rounded-none",
+                      "mt-4 min-h-11 w-full rounded-full",
                     )}
                   >
                     <IconBrandWhatsapp data-icon="inline-start" className="size-4" />

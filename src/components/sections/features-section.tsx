@@ -1,46 +1,7 @@
-import { useState } from "react";
-import { IconArrowRight } from "@tabler/icons-react";
-import { cn } from "cn";
+import { useEffect, useRef } from "react";
+import { gsap, prefersReducedMotion } from "../../lib/gsap";
 import { t } from "../../lib/messages/id";
-
-const ROOM_PRESETS = [
-  {
-    id: "facade",
-    room: "Fasad Eksterior",
-    stone: "Andesit Abu Bakar / Susun Sirih",
-    finish: "Bakar (Flamed) atau Rata Alam",
-    thickness: "1.5 – 2.0 cm",
-    note: "Tahan panas matahari dan hujan tropis, tidak mudah berlumut, dengan tekstur bayangan tegas.",
-    catalogQuery: "andesit",
-  },
-  {
-    id: "floor",
-    room: "Lantai & Carport",
-    stone: "Andesit Poles / Granit Kasar",
-    finish: "Bakar Anti-Slip atau Honed",
-    thickness: "2.0 – 3.0 cm",
-    note: "Struktur padat menahan beban kendaraan dan lalu lintas tinggi dengan daya cengkeram aman saat basah.",
-    catalogQuery: "granit",
-  },
-  {
-    id: "interior",
-    room: "Dinding Interior",
-    stone: "Marmer Putih / Palimanan",
-    finish: "Poles (Gloss) atau Honed Matte",
-    thickness: "1.5 – 2.0 cm",
-    note: "Urat alami marmer dan kehangatan palimanan memberi titik fokus tenang pada ruang tamu dan lobi.",
-    catalogQuery: "marmer",
-  },
-  {
-    id: "pool",
-    room: "Tepi & Area Kolam",
-    stone: "Batu Candi / Sukabumi Hijau",
-    finish: "Rata Mesin (Sawn Cut) atau Honed",
-    thickness: "2.0 cm",
-    note: "Menyerap panas berlebih agar nyaman dipijak tanpa alas kaki dan menjaga nuansa air tetap sejuk.",
-    catalogQuery: "",
-  },
-] as const;
+import { AsciiStoneCanvas } from "../ui/ascii-stone-canvas";
 
 const STANDARDS = [
   {
@@ -66,81 +27,62 @@ const STANDARDS = [
 ];
 
 export function FeaturesSection() {
-  const [selectedRoomId, setSelectedRoomId] = useState<(typeof ROOM_PRESETS)[number]["id"]>("facade");
-  const activeRoom = ROOM_PRESETS.find((r) => r.id === selectedRoomId) ?? ROOM_PRESETS[0];
+  const rootRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!rootRef.current || prefersReducedMotion()) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from(".standard-row", {
+        opacity: 0,
+        y: 28,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: ".standards-list",
+          start: "top 80%",
+          once: true,
+        },
+      });
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <section className="bg-foreground py-16 text-background md:py-24">
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-12 px-4 md:px-8 lg:grid-cols-12">
-        <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
-          <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight md:text-5xl">
-            <span className="block text-background">Lebih dari sekadar batu.</span>
-            <span className="block text-background/45">Standar material terukur.</span>
-          </h2>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-background/75">
-            {t("home.standardsSubtitle")}
-          </p>
-
-          <div className="mt-8 border-t border-background/15 pt-6">
-            <p className="text-xs font-medium text-background/60">
-              Simulasi rekomendasi per area pemasangan:
+    <section ref={rootRef} className="bg-background py-14 md:py-20">
+      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:px-8">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-5">
+          <div>
+            <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight text-foreground md:text-4xl">
+              {t("home.standardsTitle")}
+            </h2>
+            <p className="mt-3 max-w-md text-base leading-relaxed text-foreground/75">
+              {t("home.standardsSubtitle")}
             </p>
-            <div
-              role="tablist"
-              aria-label="Area pemasangan batu alam"
-              className="mt-3 flex flex-wrap gap-1.5"
-            >
-              {ROOM_PRESETS.map((preset) => {
-                const active = preset.id === activeRoom.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelectedRoomId(preset.id)}
-                    className={cn(
-                      "min-h-9 cursor-pointer border px-3 py-1.5 text-xs font-medium transition-colors",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-background/20 bg-transparent text-background/80 hover:border-background/45 hover:text-background",
-                    )}
-                  >
-                    {preset.room}
-                  </button>
-                );
-              })}
-            </div>
+          </div>
 
-            <div className="mt-4 border border-background/15 bg-background/5 p-4">
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-serif text-lg font-bold text-background">{activeRoom.stone}</h3>
-                <span className="text-xs tabular-nums text-background/65">{activeRoom.thickness}</span>
-              </div>
-              <p className="mt-1 text-xs text-primary">{activeRoom.finish}</p>
-              <p className="mt-2.5 text-sm leading-relaxed text-background/75">{activeRoom.note}</p>
-              <a
-                href={
-                  activeRoom.catalogQuery
-                    ? `/catalog?q=${encodeURIComponent(activeRoom.catalogQuery)}`
-                    : "/catalog"
-                }
-                className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary underline underline-offset-4"
-              >
-                Lihat koleksi terkait
-                <IconArrowRight className="size-3.5" />
-              </a>
-            </div>
+          <div className="jas-mineral-dark-gradient overflow-hidden rounded-2xl border border-border/30 p-5 text-[#f4ede3]">
+            <AsciiStoneCanvas
+              cols={40}
+              rows={9}
+              className="w-full text-[#e4d5c3]/75 transition-colors hover:text-[#f5ebe0]"
+            />
+            <p className="mt-4 text-xs leading-relaxed text-[#d9cbb9]/80">
+              Struktur pori dan urat alami setiap lempeng batu disortir langsung sebelum dipotong dan dikirim.
+            </p>
           </div>
         </div>
 
-        <ol className="divide-y divide-background/15 border-t border-background/15 lg:col-span-6 lg:col-start-7">
+        <ol className="standards-list divide-y divide-border/80 border-y border-border/80 lg:col-span-6 lg:col-start-7">
           {STANDARDS.map((item) => (
-            <li key={item.title} className="py-7 first:pt-0 lg:first:pt-2">
-              <h3 className="font-serif text-2xl font-bold tracking-tight text-background">
+            <li key={item.title} className="standard-row py-6 md:py-7">
+              <h3 className="font-serif text-xl font-bold tracking-tight text-foreground md:text-2xl">
                 {item.title}
               </h3>
-              <p className="mt-2.5 max-w-xl text-base leading-relaxed text-background/75">
+              <p className="mt-2 max-w-xl text-base leading-relaxed text-foreground/75">
                 {item.description}
               </p>
             </li>

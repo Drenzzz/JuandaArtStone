@@ -12,7 +12,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
 
   return (
     <footer className="overflow-hidden bg-foreground text-background">
-      <div className="mx-auto w-full max-w-7xl px-4 pt-16 pb-10 md:px-8 md:pt-20">
+      <div className="mx-auto w-full max-w-[1440px] px-4 pt-16 pb-10 sm:px-6 lg:px-8 lg:pt-20">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3">
@@ -20,7 +20,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
                 <img
                   src={settings.logoUrl}
                   alt={settings.businessName}
-                  className="size-8 shrink-0 object-contain"
+                  className="size-8 shrink-0 rounded-lg object-contain"
                 />
               )}
               <p className="font-serif text-2xl font-bold tracking-tight md:text-3xl">
@@ -116,7 +116,7 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
 
         <p
           aria-hidden="true"
-          className="mt-16 select-none font-serif text-[clamp(2.4rem,9.2vw,8.5rem)] leading-[0.88] font-bold tracking-tight text-background/12"
+          className="mt-14 select-none font-serif text-[clamp(2.4rem,9vw,8.25rem)] leading-[0.88] font-bold tracking-tight text-background/12"
         >
           {settings.businessName}
         </p>

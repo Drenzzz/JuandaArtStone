@@ -14,9 +14,11 @@
   body {
     @apply bg-background text-foreground;
     position: relative;
+    overflow-x: clip;
   }
   html {
     @apply font-sans;
+    overflow-x: clip;
   }
   .root {
     isolation: isolate;
@@ -351,4 +353,19 @@
   .jas-shutter-reveal {
     animation: none;
   }
+}
+
+.jas-mineral-gradient {
+  background-color: var(--card);
+  background-image:
+    radial-gradient(at 12% 18%, hsl(28 35% 32% / 0.14) 0px, transparent 55%),
+    radial-gradient(at 88% 82%, hsl(95 25% 32% / 0.14) 0px, transparent 55%),
+    radial-gradient(at 55% 45%, hsl(35 30% 88% / 0.45) 0px, transparent 65%);
+}
+
+.jas-mineral-dark-gradient {
+  background-color: hsl(24 14% 9%);
+  background-image:
+    radial-gradient(at 18% 22%, hsl(28 42% 36% / 0.28) 0px, transparent 58%),
+    radial-gradient(at 85% 78%, hsl(95 28% 30% / 0.24) 0px, transparent 58%);
 }
