@@ -36,7 +36,7 @@ export default function Page() {
                 {t("contact.infoTitle")}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-foreground/75">
-                Konsultasikan ketersediaan stok, ukuran potongan, dan pengiriman langsung bersama tim kami.
+                Hubungi tim kami untuk cek stok, ukuran potongan, atau jadwal pengiriman.
               </p>
 
               <dl className="mt-7 flex flex-col gap-5 text-sm sm:text-base">

@@ -21,7 +21,7 @@ export async function data(pageContext: PageContextServer) {
   const primary = p.gallery[0];
 
   const meta = buildMeta({
-    title: p.seoTitle || `${p.title} — ${result.settings.siteName}`,
+    title: p.seoTitle || `${p.title} | ${result.settings.siteName}`,
     description: p.seoDescription || p.descriptionPlain?.slice(0, 160) || p.title,
     canonicalPath,
     ogImage: ogImageUrl(primary),

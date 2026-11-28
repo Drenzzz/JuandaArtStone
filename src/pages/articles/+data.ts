@@ -20,7 +20,7 @@ export async function data(pageContext: PageContextServer) {
   });
 
   const title = result.activeCategory
-    ? `${result.activeCategory.name} — ${t("nav.articles")} | ${result.settings.siteName}`
+    ? `${result.activeCategory.name} | ${t("nav.articles")} | ${result.settings.siteName}`
     : `${t("nav.articles")} | ${result.settings.siteName}`;
   const description =
     result.activeCategory?.descriptionPlain?.slice(0, 160) ||

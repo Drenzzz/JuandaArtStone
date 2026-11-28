@@ -21,7 +21,7 @@ export async function data(pageContext: PageContextServer) {
   });
 
   const title = catalog.activeCategory
-    ? `${catalog.activeCategory.name} — ${t("catalog.title")} | ${catalog.settings.siteName}`
+    ? `${catalog.activeCategory.name} | ${t("catalog.title")} | ${catalog.settings.siteName}`
     : `${t("catalog.title")} | ${catalog.settings.siteName}`;
   const description =
     catalog.activeCategory?.descriptionPlain?.slice(0, 160) || t("catalog.subtitle");

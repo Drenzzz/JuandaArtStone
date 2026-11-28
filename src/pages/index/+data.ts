@@ -4,7 +4,7 @@ import { buildMeta, localBusinessJsonLd, orgJsonLd } from "../../lib/seo";
 export async function data() {
   const home = await getHomepageData();
   const meta = buildMeta({
-    title: `${home.settings.siteName} — Katalog Batu Alam Arsitektural`,
+    title: `${home.settings.siteName} | Katalog Batu Alam Arsitektural`,
     description:
       home.settings.description ||
       "Katalog batu alam arsitektural Juanda Art Stone: andesit, marmer, granit, dan palimanan pilihan dengan konsultasi WhatsApp.",

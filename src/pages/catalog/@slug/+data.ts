@@ -22,7 +22,7 @@ export async function data(pageContext: PageContextServer) {
   const primary = p.gallery[0];
 
   const meta = buildMeta({
-    title: p.seoTitle || `${p.name} — ${result.settings.siteName}`,
+    title: p.seoTitle || `${p.name} | ${result.settings.siteName}`,
     description:
       p.seoDescription ||
       p.shortDescriptionPlain ||

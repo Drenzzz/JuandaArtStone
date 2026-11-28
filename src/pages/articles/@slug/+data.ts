@@ -24,7 +24,7 @@ export async function data(pageContext: PageContextServer) {
     a.seoDescription || a.excerptPlain || a.bodyPlain?.slice(0, 160) || a.title;
 
   const meta = buildMeta({
-    title: a.seoTitle || `${a.title} — ${result.settings.siteName}`,
+    title: a.seoTitle || `${a.title} | ${result.settings.siteName}`,
     description,
     canonicalPath,
     ogImage: ogImg,

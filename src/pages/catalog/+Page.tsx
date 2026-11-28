@@ -60,7 +60,7 @@ export default function Page() {
               Butuh potongan ukuran atau finishing khusus?
             </h2>
             <p className="mt-2 max-w-lg text-base leading-relaxed text-foreground/75">
-              Konsultasikan ketebalan, motif potongan, dan ketersediaan stok proyek langsung dengan tim kami.
+              Diskusikan ukuran potong custom, ketebalan, dan ketersediaan stok untuk proyek Anda.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3.5">

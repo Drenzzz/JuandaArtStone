@@ -1,10 +1,10 @@
 export const messages = {
   brand: {
     name: "Juanda Art Stone",
-    tagline: "Batu Alam Arsitektural & Material Pilihan",
-    heroTitle: "Tekstur Batu Alam Pilihan",
+    tagline: "Batu Alam untuk Fasad, Lantai, & Lanskap",
+    heroTitle: "Material Batu Alam Bertekstur Alami",
     heroSubtitle:
-      "Koleksi andesit, marmer, granit, dan palimanan pilihan untuk fasad, lantai, dinding, serta area lanskap.",
+      "Koleksi andesit, marmer, granit, dan palimanan untuk fasad, lantai, dinding, serta area lanskap.",
   },
   nav: {
     skipToContent: "Lewati ke konten utama",
@@ -42,11 +42,11 @@ export const messages = {
     articlesTitle: "Catatan & Panduan Batu",
     closingTitle: "Butuh Rekomendasi Material untuk Proyek Anda?",
     closingSubtitle:
-      "Konsultasikan ukuran, jenis finishing, dan ketersediaan stok langsung dengan tim kami.",
+      "Tanyakan ukuran potong, jenis finishing, dan stok yang tersedia langsung ke tim kami.",
   },
   catalog: {
     title: "Katalog Batu Alam",
-    subtitle: "Temukan material batu alam sesuai karakter ruang, tekstur, dan ketebalan yang dibutuhkan.",
+    subtitle: "Pilih batu alam berdasarkan jenis material, finishing permukaan, ukuran, dan ketebalan.",
     searchPlaceholder: "Cari nama batu atau kegunaan...",
     searchButton: "Cari",
     sortNewest: "Terbaru",
@@ -89,7 +89,7 @@ export const messages = {
   },
   about: {
     title: "Tentang Juanda Art Stone",
-    subtitle: "Menyediakan batu alam berkualitas dengan seleksi tekstur dan ukuran yang konsisten untuk proyek arsitektur.",
+    subtitle: "Menyediakan batu alam dengan seleksi tekstur, ketebalan, dan potongan ukuran yang konsisten.",
     processTitle: "Alur Konsultasi & Pemesanan",
   },
   privacy: {

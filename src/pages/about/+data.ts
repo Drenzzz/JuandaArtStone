@@ -5,7 +5,7 @@ import { breadcrumbJsonLd, buildMeta } from "../../lib/seo";
 export async function data() {
   const settings = await getPublicBusinessSettings();
   const meta = buildMeta({
-    title: `${t("about.title")} — ${settings.siteName}`,
+    title: `${t("about.title")} | ${settings.siteName}`,
     description: settings.description || t("about.subtitle"),
     canonicalPath: "/about",
   });
