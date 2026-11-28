@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { IconChevronDown, IconWorld } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { cn } from "cn";
 import { apiPatch, apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 import { Button } from "../../ui/button";
@@ -46,6 +48,7 @@ export function ArticleFormDialog({
   const [excerptPlain, setExcerptPlain] = useState("");
   const [bodyHtml, setBodyHtml] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
+  const [seoOpen, setSeoOpen] = useState(false);
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -64,6 +67,7 @@ export function ArticleFormDialog({
       setIsFeatured(editing.isFeatured);
       setSeoTitle(editing.seoTitle ?? "");
       setSeoDescription(editing.seoDescription ?? "");
+      setSeoOpen(Boolean(editing.seoTitle || editing.seoDescription));
     } else {
       setTitle("");
       setSlug("");
@@ -74,6 +78,7 @@ export function ArticleFormDialog({
       setIsFeatured(false);
       setSeoTitle("");
       setSeoDescription("");
+      setSeoOpen(false);
     }
     setDirty(false);
     setErrMsg("");
@@ -83,7 +88,7 @@ export function ArticleFormDialog({
   for (const c of activeCategories) catItems[c.id] = c.name;
 
   const saveMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: async (publishAfterCreate: boolean) => {
       const payload = {
         categoryId,
         coverMediaId,
@@ -95,16 +100,27 @@ export function ArticleFormDialog({
         seoTitle: seoTitle.trim() || null,
         seoDescription: seoDescription.trim() || null,
       };
-      return editing
-        ? apiPatch(`/api/v1/admin/articles/${editing.id}`, payload)
-        : apiPost("/api/v1/admin/articles", payload);
+      if (editing) {
+        return apiPatch(`/api/v1/admin/articles/${editing.id}`, payload);
+      }
+      const created = await apiPost<{ id: string }>("/api/v1/admin/articles", payload);
+      if (publishAfterCreate && created?.id) {
+        await apiPatch(`/api/v1/admin/articles/${created.id}/status`, { status: "published" });
+      }
+      return created;
     },
-    onSuccess: () => {
+    onSuccess: (_data, publishAfterCreate) => {
       void qc.invalidateQueries({ queryKey: ["admin", "articles"] });
       void qc.invalidateQueries({ queryKey: ["admin", "stats"] });
       setDirty(false);
       onOpenChange(false);
-      toast.success(editing ? "Artikel diperbarui." : "Draft artikel dibuat.");
+      toast.success(
+        editing
+          ? "Artikel diperbarui."
+          : publishAfterCreate
+            ? "Artikel dibuat dan diterbitkan."
+            : "Draft artikel disimpan.",
+      );
     },
     onError: (err: Error) => setErrMsg(err.message),
   });
@@ -117,12 +133,27 @@ export function ArticleFormDialog({
     onOpenChange(nextOpen);
   }
 
+  const textareaClass =
+    "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30";
+
   return (
     <>
       <Dialog open={open} onOpenChange={requestClose}>
         <DialogContent className="flex max-h-[90vh] flex-col overflow-hidden p-0 sm:max-w-[calc(100%-4rem)]">
-          <DialogHeader className="shrink-0 border-b border-border px-6 py-4">
-            <DialogTitle>{editing ? `Edit Artikel: ${editing.title}` : "Tambah Artikel Baru"}</DialogTitle>
+          <DialogHeader className="shrink-0 border-b border-border/80 px-6 py-4">
+            <div className="flex flex-wrap items-center gap-2 pr-8">
+              <DialogTitle>
+                {editing ? `Edit Artikel: ${editing.title}` : "Tambah Artikel Baru"}
+              </DialogTitle>
+              {dirty && (
+                <span className="rounded bg-primary/12 px-2 py-0.5 text-[11px] font-medium text-primary">
+                  Belum disimpan
+                </span>
+              )}
+            </div>
+            <p className="font-mono text-xs text-muted-foreground">
+              /articles/{slug || "slug-artikel"}
+            </p>
           </DialogHeader>
 
           <form
@@ -130,7 +161,7 @@ export function ArticleFormDialog({
             onSubmit={(e) => {
               e.preventDefault();
               setErrMsg("");
-              saveMutation.mutate();
+              saveMutation.mutate(false);
             }}
             className="flex-1 overflow-y-auto px-6 py-5"
           >
@@ -139,52 +170,69 @@ export function ArticleFormDialog({
                 {errMsg}
               </div>
             )}
-            <div className="grid gap-8 lg:grid-cols-12">
+
+            <div className="grid gap-6 lg:grid-cols-12">
               <div className="flex flex-col gap-5 lg:col-span-8">
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="grid gap-1.5">
-                    <Label htmlFor="art-title">Judul Artikel</Label>
-                    <Input
-                      id="art-title"
-                      value={title}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setTitle(v);
-                        if (!editing) setSlug(slugify(v));
-                        setDirty(true);
-                      }}
-                      required
-                    />
+                <div className="grid gap-4 rounded-xl border border-border/80 bg-card/50 p-4">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="art-title">Judul Artikel</Label>
+                      <Input
+                        id="art-title"
+                        value={title}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setTitle(v);
+                          if (!editing) setSlug(slugify(v));
+                          setDirty(true);
+                        }}
+                        placeholder="Contoh: Panduan Memilih Batu Andesit"
+                        required
+                      />
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="art-slug">Slug URL</Label>
+                      <Input
+                        id="art-slug"
+                        value={slug}
+                        onChange={(e) => {
+                          setSlug(slugify(e.target.value));
+                          setDirty(true);
+                        }}
+                        placeholder="panduan-memilih-batu-andesit"
+                        required
+                      />
+                    </div>
                   </div>
+
                   <div className="grid gap-1.5">
-                    <Label htmlFor="art-slug">Slug URL</Label>
-                    <Input
-                      id="art-slug"
-                      value={slug}
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="art-excerpt">Ringkasan Singkat (opsional)</Label>
+                      <span
+                        className={cn(
+                          "text-[11px] tabular-nums",
+                          excerptPlain.length > 200 ? "text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        {excerptPlain.length}/200
+                      </span>
+                    </div>
+                    <textarea
+                      id="art-excerpt"
+                      rows={2}
+                      maxLength={200}
+                      value={excerptPlain}
                       onChange={(e) => {
-                        setSlug(slugify(e.target.value));
+                        setExcerptPlain(e.target.value);
                         setDirty(true);
                       }}
-                      required
+                      placeholder="Ringkasan singkat artikel yang tampil di daftar artikel & pratinjau..."
+                      className={textareaClass}
                     />
                   </div>
                 </div>
 
-                <div className="grid gap-1.5">
-                  <Label htmlFor="art-excerpt">Ringkasan Singkat (opsional)</Label>
-                  <textarea
-                    id="art-excerpt"
-                    rows={2}
-                    value={excerptPlain}
-                    onChange={(e) => {
-                      setExcerptPlain(e.target.value);
-                      setDirty(true);
-                    }}
-                    className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                  />
-                </div>
-
-                <div className="grid gap-1.5">
+                <div className="grid gap-2 rounded-xl border border-border/80 bg-card/50 p-4">
                   <Label>Isi Artikel</Label>
                   <RichTextEditor
                     value={bodyHtml}
@@ -197,14 +245,14 @@ export function ArticleFormDialog({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-6 lg:col-span-4">
-                <div className="grid gap-2 rounded-lg border border-border p-4">
+              <div className="flex flex-col gap-5 lg:col-span-4">
+                <div className="grid gap-3 rounded-xl border border-border/80 bg-card/50 p-4">
                   <div className="flex items-center justify-between">
                     <Label>Kategori Artikel</Label>
                     <button
                       type="button"
                       onClick={onOpenCategoryManager}
-                      className="text-xs font-medium text-primary hover:underline"
+                      className="cursor-pointer text-xs font-medium text-primary hover:underline"
                     >
                       Kelola Kategori
                     </button>
@@ -231,7 +279,7 @@ export function ArticleFormDialog({
                     </SelectContent>
                   </Select>
 
-                  <label className="mt-2 flex items-center gap-2 text-sm">
+                  <label className="mt-1 flex cursor-pointer items-center gap-2.5 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm">
                     <Checkbox
                       checked={isFeatured}
                       onCheckedChange={(v) => {
@@ -239,11 +287,11 @@ export function ArticleFormDialog({
                         setDirty(true);
                       }}
                     />
-                    <span>Jadikan Featured Article</span>
+                    <span>Jadikan Artikel Sorotan (Featured)</span>
                   </label>
                 </div>
 
-                <div className="rounded-lg border border-border p-4">
+                <div className="rounded-xl border border-border/80 bg-card/50 p-4">
                   <CoverPicker
                     label="Cover Artikel"
                     mediaId={coverMediaId}
@@ -254,44 +302,82 @@ export function ArticleFormDialog({
                   />
                 </div>
 
-                <div className="grid gap-3 rounded-lg border border-border p-4">
-                  <h3 className="text-sm font-semibold">SEO (Opsional)</h3>
-                  <div className="grid gap-1">
-                    <Label htmlFor="art-seo-t">SEO Title</Label>
-                    <Input
-                      id="art-seo-t"
-                      value={seoTitle}
-                      onChange={(e) => {
-                        setSeoTitle(e.target.value);
-                        setDirty(true);
-                      }}
+                <div className="overflow-hidden rounded-xl border border-border/80 bg-card/50">
+                  <button
+                    type="button"
+                    onClick={() => setSeoOpen((v) => !v)}
+                    className="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left text-sm font-semibold hover:bg-muted/40"
+                  >
+                    <span>Pengaturan SEO (Opsional)</span>
+                    <IconChevronDown
+                      className={cn(
+                        "size-4 text-muted-foreground transition-transform",
+                        seoOpen && "rotate-180",
+                      )}
                     />
-                  </div>
-                  <div className="grid gap-1">
-                    <Label htmlFor="art-seo-d">SEO Description</Label>
-                    <textarea
-                      id="art-seo-d"
-                      rows={2}
-                      value={seoDescription}
-                      onChange={(e) => {
-                        setSeoDescription(e.target.value);
-                        setDirty(true);
-                      }}
-                      className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                    />
-                  </div>
+                  </button>
+
+                  {seoOpen && (
+                    <div className="grid gap-3 border-t border-border/80 p-4">
+                      <div className="grid gap-1">
+                        <Label htmlFor="art-seo-t">SEO Title</Label>
+                        <Input
+                          id="art-seo-t"
+                          value={seoTitle}
+                          placeholder={title || "Judul artikel di Google"}
+                          onChange={(e) => {
+                            setSeoTitle(e.target.value);
+                            setDirty(true);
+                          }}
+                        />
+                      </div>
+                      <div className="grid gap-1">
+                        <Label htmlFor="art-seo-d">SEO Description</Label>
+                        <textarea
+                          id="art-seo-d"
+                          rows={2}
+                          value={seoDescription}
+                          placeholder={excerptPlain || "Deskripsi singkat untuk hasil pencarian..."}
+                          onChange={(e) => {
+                            setSeoDescription(e.target.value);
+                            setDirty(true);
+                          }}
+                          className={textareaClass}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </form>
 
-          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none border-t border-border bg-background px-6 py-3">
+          <DialogFooter className="mx-0 mb-0 shrink-0 rounded-none border-t border-border/80 bg-background px-6 py-3">
             <Button type="button" variant="outline" onClick={() => requestClose(false)}>
               Batal
             </Button>
-            <Button type="submit" form="article-form" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Menyimpan..." : editing ? "Simpan Perubahan" : "Simpan sebagai Draft"}
-            </Button>
+            {editing ? (
+              <Button type="submit" form="article-form" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            ) : (
+              <>
+                <Button type="submit" form="article-form" variant="outline" disabled={saveMutation.isPending}>
+                  {saveMutation.isPending ? "Menyimpan..." : "Simpan sebagai Draft"}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={saveMutation.isPending || !title.trim() || !slug.trim()}
+                  onClick={() => {
+                    setErrMsg("");
+                    saveMutation.mutate(true);
+                  }}
+                >
+                  <IconWorld data-icon="inline-start" className="size-4" />
+                  Simpan &amp; Terbitkan
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>

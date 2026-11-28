@@ -1,5 +1,5 @@
-import { IconEdit, IconEye, IconRestore, IconTrash, IconWorld, IconWorldOff } from "@tabler/icons-react";
-import { Badge } from "../../ui/badge";
+import { IconClock, IconPlus, IconStarFilled } from "@tabler/icons-react";
+import { cn } from "cn";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
 import {
@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../ui/table";
+import { ArticleActionsMenu } from "./article-actions-menu";
 
 export interface AdminArticleRow {
   id: string;
@@ -33,6 +34,7 @@ export interface AdminArticleRow {
 export function ArticleTable({
   items,
   isTrash,
+  hasActiveFilters,
   selectedIds,
   onToggleSelect,
   onToggleSelectAll,
@@ -41,9 +43,12 @@ export function ArticleTable({
   onTogglePublish,
   onTrash,
   onRestore,
+  onResetFilters,
+  onCreate,
 }: {
   items: AdminArticleRow[];
   isTrash: boolean;
+  hasActiveFilters?: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onToggleSelectAll: () => void;
@@ -52,11 +57,30 @@ export function ArticleTable({
   onTogglePublish: (row: AdminArticleRow) => void;
   onTrash: (row: AdminArticleRow, force: boolean) => void;
   onRestore: (row: AdminArticleRow) => void;
+  onResetFilters?: () => void;
+  onCreate?: () => void;
 }) {
   if (items.length === 0) {
     return (
-      <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
-        Tidak ada artikel pada filter ini.
+      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-14 text-center">
+        <p className="text-sm font-medium text-foreground">
+          {hasActiveFilters ? "Tidak ada artikel yang cocok dengan filter." : "Belum ada artikel."}
+        </p>
+        <p className="max-w-sm text-xs text-muted-foreground">
+          {hasActiveFilters
+            ? "Coba ubah kata kunci pencarian, status, atau kategori."
+            : "Tulis artikel panduan atau inspirasi batu alam pertama Anda."}
+        </p>
+        {hasActiveFilters && onResetFilters ? (
+          <Button type="button" size="sm" variant="outline" onClick={onResetFilters}>
+            Reset Filter
+          </Button>
+        ) : !isTrash && onCreate ? (
+          <Button type="button" size="sm" onClick={onCreate}>
+            <IconPlus data-icon="inline-start" className="size-4" />
+            Tambah Artikel
+          </Button>
+        ) : null}
       </div>
     );
   }
@@ -64,10 +88,10 @@ export function ArticleTable({
   const allSelected = items.length > 0 && items.every((item) => selectedIds.has(item.id));
 
   return (
-    <div className="rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl border border-border/80 bg-card">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow className="hover:bg-transparent">
             <TableHead className="w-10">
               <Checkbox
                 checked={allSelected}
@@ -75,126 +99,131 @@ export function ArticleTable({
                 aria-label="Pilih semua artikel di halaman ini"
               />
             </TableHead>
-            <TableHead className="w-16">Cover</TableHead>
-            <TableHead>Judul</TableHead>
+            <TableHead>Artikel</TableHead>
             <TableHead>Kategori</TableHead>
-            <TableHead className="text-right">Baca</TableHead>
+            <TableHead className="hidden text-right sm:table-cell">Baca</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="w-40 text-right">Aksi</TableHead>
+            <TableHead className="hidden text-right md:table-cell">
+              {isTrash ? "Dihapus" : "Diperbarui"}
+            </TableHead>
+            <TableHead className="w-14 text-right">Aksi</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map((row) => (
-            <TableRow key={row.id} data-state={selectedIds.has(row.id) ? "selected" : undefined}>
-              <TableCell>
-                <Checkbox
-                  checked={selectedIds.has(row.id)}
-                  onCheckedChange={() => onToggleSelect(row.id)}
-                  aria-label={`Pilih ${row.title}`}
-                />
-              </TableCell>
-              <TableCell>
-                {row.thumbUrl ? (
-                  <img src={row.thumbUrl} alt={row.title} className="size-10 rounded object-cover" />
-                ) : (
-                  <div className="flex size-10 items-center justify-center rounded bg-muted text-[10px] text-muted-foreground">
-                    —
-                  </div>
-                )}
-              </TableCell>
-              <TableCell>
-                <button
-                  type="button"
-                  onClick={() => onDetail(row)}
-                  className="text-left font-medium hover:underline"
-                >
-                  {row.title}
-                </button>
-                <p className="text-xs text-muted-foreground">/{row.slug}</p>
-              </TableCell>
-              <TableCell className="text-muted-foreground">{row.categoryName ?? "—"}</TableCell>
-              <TableCell className="text-right text-xs text-muted-foreground tabular-nums">
-                {row.readingMinutes} mnt
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-1.5">
-                  <Badge variant={row.status === "published" ? "default" : "outline"}>
-                    {row.status === "published" ? "Terbit" : "Draft"}
-                  </Badge>
-                  {row.isFeatured && <Badge variant="secondary">Sorotan</Badge>}
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-1">
-                  {isTrash ? (
-                    <>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Pulihkan ${row.title}`}
-                        onClick={() => onRestore(row)}
-                      >
-                        <IconRestore className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Hapus permanen ${row.title}`}
-                        onClick={() => onTrash(row, true)}
-                      >
-                        <IconTrash className="size-4 text-destructive" />
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Detail ${row.title}`}
-                        onClick={() => onDetail(row)}
-                      >
-                        <IconEye className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Edit ${row.title}`}
-                        onClick={() => onEdit(row)}
-                      >
-                        <IconEdit className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={row.status === "published" ? `Tarik ke draft ${row.title}` : `Terbitkan ${row.title}`}
-                        onClick={() => onTogglePublish(row)}
-                      >
-                        {row.status === "published" ? (
-                          <IconWorldOff className="size-4" />
-                        ) : (
-                          <IconWorld className="size-4" />
+          {items.map((row) => {
+            const selected = selectedIds.has(row.id);
+            const statusLabel = isTrash
+              ? "Sampah"
+              : row.status === "published"
+                ? "Terbit"
+                : "Draft";
+            const pillClass = isTrash
+              ? "border-destructive/30 bg-destructive/10 text-destructive"
+              : row.status === "published"
+                ? "border-secondary/35 bg-secondary/12 text-foreground"
+                : "border-border bg-muted/50 text-muted-foreground";
+
+            return (
+              <TableRow key={row.id} data-state={selected ? "selected" : undefined}>
+                <TableCell>
+                  <Checkbox
+                    checked={selected}
+                    onCheckedChange={() => onToggleSelect(row.id)}
+                    aria-label={`Pilih ${row.title}`}
+                  />
+                </TableCell>
+
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => onDetail(row)}
+                      aria-label={`Lihat ${row.title}`}
+                      className="h-9 w-14 shrink-0 cursor-pointer overflow-hidden rounded-md border border-border/70 bg-muted/50"
+                    >
+                      {row.thumbUrl ? (
+                        <img
+                          src={row.thumbUrl}
+                          alt={row.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                          —
+                        </div>
+                      )}
+                    </button>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onDetail(row)}
+                          className="cursor-pointer truncate text-left font-medium text-foreground hover:text-primary"
+                        >
+                          {row.title}
+                        </button>
+                        {row.isFeatured && (
+                          <span
+                            title="Artikel Sorotan"
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                          >
+                            <IconStarFilled className="size-2.5" />
+                            Sorotan
+                          </span>
                         )}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-xs"
-                        variant="ghost"
-                        aria-label={`Buang ${row.title}`}
-                        onClick={() => onTrash(row, false)}
-                      >
-                        <IconTrash className="size-4 text-destructive" />
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+                      </div>
+                      <p className="truncate font-mono text-xs text-muted-foreground">/{row.slug}</p>
+                    </div>
+                  </div>
+                </TableCell>
+
+                <TableCell className="text-sm text-muted-foreground">
+                  {row.categoryName ?? "—"}
+                </TableCell>
+
+                <TableCell className="hidden text-right text-xs text-muted-foreground tabular-nums sm:table-cell">
+                  <span className="inline-flex items-center justify-end gap-1">
+                    <IconClock className="size-3.5" />
+                    {row.readingMinutes} mnt
+                  </span>
+                </TableCell>
+
+                <TableCell>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium",
+                      pillClass,
+                    )}
+                  >
+                    {statusLabel}
+                  </span>
+                </TableCell>
+
+                <TableCell className="hidden text-right text-xs text-muted-foreground tabular-nums md:table-cell">
+                  {new Date(row.updatedAt).toLocaleDateString("id-ID", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </TableCell>
+
+                <TableCell className="text-right">
+                  <div className="flex justify-end">
+                    <ArticleActionsMenu
+                      row={row}
+                      isTrash={isTrash}
+                      onDetail={onDetail}
+                      onEdit={onEdit}
+                      onTogglePublish={onTogglePublish}
+                      onTrash={onTrash}
+                      onRestore={onRestore}
+                    />
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>
