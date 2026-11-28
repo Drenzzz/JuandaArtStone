@@ -15,9 +15,18 @@ export function SiteFooter({ settings }: { settings: PublicBusinessSettings }) {
       <div className="mx-auto w-full max-w-7xl px-4 py-14 md:px-8 md:py-20">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <p className="font-serif text-3xl font-bold tracking-tight md:text-4xl">
-              {settings.businessName}
-            </p>
+            <div className="flex items-center gap-3">
+              {settings.logoUrl && (
+                <img
+                  src={settings.logoUrl}
+                  alt={settings.businessName}
+                  className="size-9 shrink-0 rounded object-contain"
+                />
+              )}
+              <p className="font-serif text-3xl font-bold tracking-tight md:text-4xl">
+                {settings.businessName}
+              </p>
+            </div>
             <p className="mt-4 max-w-md text-base leading-relaxed text-background/80">
               {settings.description || t("brand.tagline")}
             </p>

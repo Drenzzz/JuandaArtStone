@@ -28,6 +28,7 @@ export function GuestShell({
       )}
       <MainNav
         siteName={settings.siteName}
+        logoUrl={settings.logoUrl}
         whatsappNumber={settings.whatsappNumber}
         whatsappMessage={settings.whatsappMessage}
         overDarkHero={overDarkHero}

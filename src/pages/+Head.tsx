@@ -2,6 +2,9 @@ import { usePageContext } from "vike-react/usePageContext";
 import logoUrl from "../assets/logo.svg";
 
 interface SeoHeadData {
+  settings?: {
+    faviconUrl?: string | null;
+  };
   meta?: {
     title?: string;
     description?: string;
@@ -16,10 +19,11 @@ export function Head() {
   const pageContext = usePageContext();
   const data = (pageContext.data ?? {}) as SeoHeadData;
   const meta = data.meta;
+  const faviconHref = data.settings?.faviconUrl || logoUrl;
 
   return (
     <>
-      <link rel="icon" href={logoUrl} />
+      <link rel="icon" href={faviconHref} />
       {meta?.canonical && <link rel="canonical" href={meta.canonical} />}
       {meta?.robots && <meta name="robots" content={meta.robots} />}
       {meta?.title && <meta property="og:title" content={meta.title} />}

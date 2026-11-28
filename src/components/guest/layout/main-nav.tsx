@@ -9,6 +9,7 @@ import { buildGeneralWhatsappMessage, buildWhatsappUrl } from "../../../lib/what
 
 export interface MainNavProps {
   siteName: string;
+  logoUrl?: string | null;
   whatsappNumber?: string | null;
   whatsappMessage?: string | null;
   overDarkHero?: boolean;
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
 
 export function MainNav({
   siteName,
+  logoUrl,
   whatsappNumber,
   whatsappMessage,
   overDarkHero = false,
@@ -57,9 +59,16 @@ export function MainNav({
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 md:px-8">
         <a
           href="/"
-          className="font-serif text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {siteName}
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt={siteName}
+              className="size-8 shrink-0 rounded object-contain"
+            />
+          )}
+          <span>{siteName}</span>
         </a>
 
         <nav aria-label={t("nav.menu")} className="hidden items-center gap-8 md:flex">

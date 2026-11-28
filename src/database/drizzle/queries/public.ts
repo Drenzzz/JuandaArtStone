@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import type { MediaAsset } from "../../../lib/cdn";
+import { mediaUrl, type MediaAsset } from "../../../lib/cdn";
 import { sanitizeHtml } from "../../../lib/html";
 import { dbPostgres } from "../db";
 
@@ -48,6 +48,8 @@ export interface PublicBusinessSettings {
   mapsUrl: string | null;
   openingHours: string | null;
   description: string | null;
+  logoUrl: string | null;
+  faviconUrl: string | null;
   socialLinks: Record<string, string>;
 }
 
@@ -107,6 +109,8 @@ const DEFAULT_SETTINGS: PublicBusinessSettings = {
   mapsUrl: null,
   openingHours: null,
   description: null,
+  logoUrl: null,
+  faviconUrl: null,
   socialLinks: {},
 };
 
@@ -115,6 +119,27 @@ export async function getPublicBusinessSettings(): Promise<PublicBusinessSetting
     const db = dbPostgres();
     const [row] = await db.select().from(businessSettings).where(eq(businessSettings.id, 1)).limit(1);
     if (!row) return DEFAULT_SETTINGS;
+
+    const assetIds = [row.logoMediaId, row.faviconMediaId].filter((id): id is string => Boolean(id));
+    const assetMap = new Map<string, string>();
+    if (assetIds.length > 0) {
+      const mediaRows = await db
+        .select({
+          id: media.id,
+          provider: media.provider,
+          publicId: media.publicId,
+          version: media.version,
+          format: media.format,
+          width: media.width,
+          height: media.height,
+        })
+        .from(media)
+        .where(inArray(media.id, assetIds));
+      for (const m of mediaRows) {
+        assetMap.set(m.id, mediaUrl(toMediaAsset(m), 400));
+      }
+    }
+
     const rawSocial =
       row.socialLinks && typeof row.socialLinks === "object"
         ? (row.socialLinks as Record<string, unknown>)
@@ -132,6 +157,8 @@ export async function getPublicBusinessSettings(): Promise<PublicBusinessSetting
       mapsUrl: row.mapsUrl?.trim() || null,
       openingHours: row.openingHours?.trim() || null,
       description: row.description?.trim() || null,
+      logoUrl: row.logoMediaId ? (assetMap.get(row.logoMediaId) ?? null) : null,
+      faviconUrl: row.faviconMediaId ? (assetMap.get(row.faviconMediaId) ?? null) : null,
       socialLinks,
     };
   } catch {
