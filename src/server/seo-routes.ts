@@ -57,7 +57,7 @@ export function buildSitemapEntries(
     { loc: `${base}/portfolio` },
     { loc: `${base}/about` },
     { loc: `${base}/contact` },
-    { loc: `${base}/privacy` },
+    // { loc: `${base}/privacy` },
   ];
 
   for (const p of data.products) {

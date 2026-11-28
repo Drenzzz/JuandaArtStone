@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { domMax, LazyMotion } from "motion/react";
 import type { PublicBusinessSettings } from "../../../database/drizzle/queries/public";
+import { FloatingWhatsApp } from "./floating-whatsapp";
 import { MainNav } from "./main-nav";
 import { SiteFooter } from "./site-footer";
 import { SkipLink } from "./skip-link";
@@ -44,6 +45,10 @@ export function GuestShell({
           {children}
         </main>
         <SiteFooter settings={settings} />
+        <FloatingWhatsApp
+          whatsappNumber={settings.whatsappNumber}
+          whatsappMessage={settings.whatsappMessage}
+        />
       </div>
     </LazyMotion>
   );

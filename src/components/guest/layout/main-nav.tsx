@@ -50,16 +50,18 @@ export function MainNav({
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-all duration-300",
+        "fixed inset-x-0 top-0 z-50 w-full transition-all duration-500 ease-in-out",
         isTransparent
-          ? "bg-gradient-to-b from-black/75 to-transparent py-5 text-white"
-          : "border-b border-border/80 bg-background/95 py-3 text-foreground backdrop-blur-md",
+          ? "bg-gradient-to-b from-black/80 via-black/40 to-transparent py-5 text-white"
+          : scrolled
+            ? "border-b border-border/80 bg-background/90 py-3 text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.14)] backdrop-blur-xl"
+            : "border-b border-border/70 bg-background/95 py-3.5 text-foreground backdrop-blur-md",
       )}
     >
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="/"
-          className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight transition-opacity duration-300 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {logoUrl && (
             <img
@@ -71,7 +73,7 @@ export function MainNav({
           <span>{siteName}</span>
         </a>
 
-        <nav aria-label={t("nav.menu")} className="hidden items-center gap-7 md:flex">
+        <nav aria-label={t("nav.menu")} className="hidden items-center gap-8 md:flex">
           {NAV_ITEMS.map((item) => {
             const active =
               urlPathname === item.href || urlPathname.startsWith(`${item.href}/`);
@@ -81,38 +83,25 @@ export function MainNav({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "group relative py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isTransparent
                     ? "text-white/85 hover:text-white"
-                    : "text-foreground/75 hover:text-foreground",
-                  active &&
-                    (isTransparent
-                      ? "text-white underline decoration-primary decoration-2 underline-offset-4"
-                      : "text-foreground underline decoration-primary decoration-2 underline-offset-4"),
+                    : "text-foreground/75 hover:text-primary",
+                  active && (isTransparent ? "text-white" : "text-primary"),
                 )}
               >
                 {item.label()}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute -bottom-0.5 left-0 h-0.5 rounded-full bg-primary transition-all duration-300",
+                    active ? "w-full" : "w-0 group-hover:w-full",
+                  )}
+                />
               </a>
             );
           })}
         </nav>
-
-        <div className="hidden items-center gap-3 md:flex">
-          {waHref && (
-            <a
-              href={waHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                buttonVariants({ variant: "secondary", size: "default" }),
-                "min-h-10 rounded-full px-5 text-xs font-semibold",
-              )}
-            >
-              <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
-              {t("nav.whatsappCta")}
-            </a>
-          )}
-        </div>
 
         <div className="md:hidden">
           <Sheet open={open} onOpenChange={setOpen}>
@@ -122,7 +111,10 @@ export function MainNav({
                   variant="ghost"
                   size="icon"
                   aria-label={t("nav.menu")}
-                  className={cn("min-h-11 min-w-11 rounded-full", isTransparent && "text-white hover:bg-white/10")}
+                  className={cn(
+                    "min-h-11 min-w-11 rounded-full",
+                    isTransparent && "text-white hover:bg-white/10",
+                  )}
                 />
               }
             >
@@ -132,7 +124,7 @@ export function MainNav({
               <SheetHeader>
                 <SheetTitle className="font-serif text-xl">{siteName}</SheetTitle>
               </SheetHeader>
-              <nav aria-label={t("nav.menu")} className="flex flex-col gap-2 px-4 py-6">
+              <nav aria-label={t("nav.menu")} className="flex flex-col gap-1.5 px-4 py-6">
                 {NAV_ITEMS.map((item) => {
                   const active =
                     urlPathname === item.href || urlPathname.startsWith(`${item.href}/`);
@@ -143,8 +135,10 @@ export function MainNav({
                       onClick={() => setOpen(false)}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center rounded-lg px-2 text-base font-medium",
-                        active && "text-primary underline decoration-primary decoration-2 underline-offset-4",
+                        "flex min-h-11 items-center rounded-xl px-3.5 text-base font-medium transition-colors",
+                        active
+                          ? "bg-muted font-semibold text-primary"
+                          : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
                       {item.label()}
@@ -161,7 +155,7 @@ export function MainNav({
                       "mt-4 min-h-11 w-full rounded-full",
                     )}
                   >
-                    <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
+                    <IconBrandWhatsapp className="size-4" />
                     {t("nav.whatsappCta")}
                   </a>
                 )}
