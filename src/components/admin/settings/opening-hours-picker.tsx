@@ -137,26 +137,52 @@ export function OpeningHoursPicker({
     commitStructured(nextDays, openTime, closeTime);
   }
 
+  function applyPreset(nextDays: boolean[]) {
+    setDays(nextDays);
+    commitStructured(nextDays, openTime, closeTime);
+  }
+
   return (
-    <div className="flex flex-col gap-2.5 rounded-lg border border-input bg-muted/20 p-3 dark:bg-input/15">
-      <div className="flex items-center justify-between gap-2">
+    <div className="flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/20 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor="set-hours-open" className="flex items-center gap-1.5">
-          <IconClock className="size-3.5 text-primary" />
+          <IconClock className="size-3.5 text-muted-foreground" />
           <span>Jam Operasional</span>
         </Label>
-        <button
-          type="button"
-          onClick={() => {
-            const next = !customMode;
-            setCustomMode(next);
-            if (!next) {
-              commitStructured(days, openTime, closeTime);
-            }
-          }}
-          className="cursor-pointer text-xs font-medium text-primary hover:underline"
-        >
-          {customMode ? "Pakai pemilih hari & jam" : "Teks manual"}
-        </button>
+        <div className="flex items-center gap-2.5 text-xs">
+          {!customMode && (
+            <>
+              <button
+                type="button"
+                onClick={() => applyPreset([true, true, true, true, true, true, false])}
+                className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+              >
+                Sen–Sab
+              </button>
+              <button
+                type="button"
+                onClick={() => applyPreset([true, true, true, true, true, true, true])}
+                className="cursor-pointer text-muted-foreground hover:text-foreground hover:underline"
+              >
+                Setiap Hari
+              </button>
+              <span className="text-border">·</span>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              const next = !customMode;
+              setCustomMode(next);
+              if (!next) {
+                commitStructured(days, openTime, closeTime);
+              }
+            }}
+            className="cursor-pointer font-medium text-primary hover:underline"
+          >
+            {customMode ? "Pemilih jam" : "Teks manual"}
+          </button>
+        </div>
       </div>
 
       {customMode ? (
@@ -168,7 +194,11 @@ export function OpeningHoursPicker({
         />
       ) : (
         <>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Pilih hari buka">
+          <div
+            className="inline-flex w-fit flex-wrap gap-1 rounded-lg bg-muted/70 p-1"
+            role="group"
+            aria-label="Pilih hari buka"
+          >
             {DAYS.map((day, idx) => {
               const active = days[idx];
               return (
@@ -178,10 +208,10 @@ export function OpeningHoursPicker({
                   aria-pressed={active}
                   onClick={() => toggleDay(idx as DayIndex)}
                   className={cn(
-                    "h-8 min-w-10 cursor-pointer rounded-md border px-2.5 text-xs font-medium transition-colors",
+                    "h-7 min-w-10 cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors",
                     active
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                      ? "bg-card text-foreground shadow-2xs ring-1 ring-border/80"
+                      : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {day.short}
@@ -190,8 +220,8 @@ export function OpeningHoursPicker({
             })}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="grid gap-1">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="grid w-36 gap-1">
               <span className="text-[11px] text-muted-foreground">Jam Buka</span>
               <Input
                 id="set-hours-open"
@@ -204,7 +234,7 @@ export function OpeningHoursPicker({
                 }}
               />
             </div>
-            <div className="grid gap-1">
+            <div className="grid w-36 gap-1">
               <span className="text-[11px] text-muted-foreground">Jam Tutup</span>
               <Input
                 id="set-hours-close"
@@ -217,14 +247,13 @@ export function OpeningHoursPicker({
                 }}
               />
             </div>
+            <p className="pb-1.5 text-xs text-muted-foreground">
+              Tampil:{" "}
+              <span className="font-medium text-foreground">
+                {value.trim() || "Pilih minimal 1 hari"}
+              </span>
+            </p>
           </div>
-
-          <p className="text-xs text-muted-foreground">
-            Tersimpan:{" "}
-            <span className="font-medium text-foreground">
-              {value.trim() || "Pilih minimal 1 hari buka"}
-            </span>
-          </p>
         </>
       )}
     </div>
