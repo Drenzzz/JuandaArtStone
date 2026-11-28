@@ -22,25 +22,25 @@ export function ShareButtons({ title, url }: { title: string; url: string }) {
         href={waHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border/80 bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
-        <IconBrandWhatsapp className="h-4 w-4 text-accent" />
+        <IconBrandWhatsapp className="size-4 text-secondary" />
         Bagikan ke WhatsApp
       </a>
 
       <button
         type="button"
         onClick={handleCopy}
-        className="inline-flex min-h-11 items-center gap-2 border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border/80 bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
       >
         {copied ? (
           <>
-            <IconCheck className="h-4 w-4 text-accent" />
+            <IconCheck className="size-4 text-secondary" />
             Tautan disalin
           </>
         ) : (
           <>
-            <IconLink className="h-4 w-4 text-muted-foreground" />
+            <IconLink className="size-4 text-muted-foreground" />
             Salin tautan
           </>
         )}

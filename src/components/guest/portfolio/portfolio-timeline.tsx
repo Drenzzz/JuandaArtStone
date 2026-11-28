@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IconArrowRight } from "@tabler/icons-react";
 import type { PublicProjectCard } from "../../../database/drizzle/queries/public";
 import { mediaSrcSet, mediaUrl } from "../../../lib/cdn";
 import { t } from "../../../lib/messages/id";
@@ -58,20 +59,28 @@ export function PortfolioTimeline({ items }: { items: PublicProjectCard[] }) {
 
   if (items.length === 0) {
     return (
-      <div className="border border-border bg-card px-6 py-16 text-center">
-        <p className="font-serif text-2xl text-foreground">Belum ada proyek pada kategori ini</p>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <div className="jas-mineral-gradient rounded-2xl border border-border/70 px-6 py-16 text-center">
+        <p className="font-serif text-2xl font-bold text-foreground">
+          Belum ada proyek pada kategori ini
+        </p>
+        <p className="mt-2 text-sm text-foreground/75">
           Pilih kategori lain atau lihat seluruh portofolio pemasangan kami.
         </p>
+        <a
+          href="/portfolio"
+          className="mt-6 inline-flex min-h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          Semua Proyek
+        </a>
       </div>
     );
   }
 
   return (
-    <div ref={containerRef} className="relative space-y-14 lg:space-y-24">
+    <div ref={containerRef} className="relative space-y-14 lg:space-y-20">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-1/2 top-0 hidden w-px -translate-x-1/2 bg-border lg:block"
+        className="pointer-events-none absolute top-0 bottom-0 left-1/2 hidden w-px -translate-x-1/2 bg-border/80 lg:block"
       >
         <div
           className="w-full bg-primary transition-[height] duration-150 ease-out"
@@ -81,20 +90,26 @@ export function PortfolioTimeline({ items }: { items: PublicProjectCard[] }) {
 
       {items.map((project, index) => {
         const isReversed = index % 2 === 1;
+        const metaParts = [project.year, scopeLabel(project.scope)].filter(Boolean);
+
         return (
           <article
             key={project.id}
-            className="relative grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12"
+            className="relative grid grid-cols-1 items-center gap-7 lg:grid-cols-12 lg:gap-12"
           >
             <span
               aria-hidden="true"
-              className="hidden h-3 w-3 -translate-x-1/2 rounded-full border-2 border-primary bg-background lg:absolute lg:left-1/2 lg:top-1/2 lg:block lg:-translate-y-1/2"
+              className="hidden size-3 -translate-x-1/2 rounded-full border-2 border-primary bg-background lg:absolute lg:top-1/2 lg:left-1/2 lg:block lg:-translate-y-1/2"
             />
 
-            <div className={isReversed ? "lg:order-2 lg:col-span-6 lg:pl-8" : "lg:col-span-6 lg:pr-8"}>
+            <div
+              className={
+                isReversed ? "lg:order-2 lg:col-span-6 lg:pl-8" : "lg:col-span-6 lg:pr-8"
+              }
+            >
               <a
                 href={`/portfolio/${project.slug}`}
-                className="group block aspect-[4/3] w-full overflow-hidden bg-muted"
+                className="group block aspect-[4/3] w-full overflow-hidden rounded-3xl border border-border/60 bg-muted"
               >
                 {project.primaryImage ? (
                   <img
@@ -102,12 +117,14 @@ export function PortfolioTimeline({ items }: { items: PublicProjectCard[] }) {
                     srcSet={mediaSrcSet(project.primaryImage)}
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     alt={project.title}
+                    width={project.primaryImage.width || 800}
+                    height={project.primaryImage.height || 600}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-secondary/60 px-6 text-center text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                  <div className="flex h-full w-full items-center justify-center bg-muted px-6 text-center text-xs font-medium text-muted-foreground">
                     {project.categoryName}
                   </div>
                 )}
@@ -117,36 +134,43 @@ export function PortfolioTimeline({ items }: { items: PublicProjectCard[] }) {
             <div
               className={
                 isReversed
-                  ? "space-y-4 lg:order-1 lg:col-span-6 lg:pr-8 lg:text-right"
-                  : "space-y-4 lg:col-span-6 lg:pl-8"
+                  ? "space-y-3.5 lg:order-1 lg:col-span-6 lg:pr-8 lg:text-right"
+                  : "space-y-3.5 lg:col-span-6 lg:pl-8"
               }
             >
               <div
-                className={`flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground ${
+                className={`flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground ${
                   isReversed ? "lg:justify-end" : ""
                 }`}
               >
-                <span className="font-medium text-primary">{project.categoryName}</span>
-                <span aria-hidden="true">•</span>
-                <span>{project.year}</span>
-                <span aria-hidden="true">•</span>
-                <span>{scopeLabel(project.scope)}</span>
+                <span className="rounded-full bg-secondary/12 px-3 py-1 text-secondary">
+                  {project.categoryName}
+                </span>
+                {metaParts.length > 0 && (
+                  <span className="tabular-nums">{metaParts.join(" · ")}</span>
+                )}
               </div>
 
-              <h2 className="font-serif text-2xl font-normal leading-snug tracking-tight text-foreground md:text-3xl">
-                <a href={`/portfolio/${project.slug}`} className="hover:text-primary">
+              <h2 className="font-serif text-2xl leading-snug font-bold tracking-tight text-foreground md:text-3xl">
+                <a
+                  href={`/portfolio/${project.slug}`}
+                  className="transition-colors hover:text-primary"
+                >
                   {project.title}
                 </a>
               </h2>
 
-              <p className="text-sm text-muted-foreground">{project.location}</p>
+              {project.location && (
+                <p className="text-sm text-muted-foreground">{project.location}</p>
+              )}
 
-              <div className="pt-2">
+              <div className="pt-1.5">
                 <a
                   href={`/portfolio/${project.slug}`}
-                  className="inline-flex min-h-11 items-center border border-border bg-card px-5 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors hover:border-primary hover:text-primary"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border/80 bg-card px-5 text-sm font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
                 >
-                  Lihat Detail Proyek →
+                  <span>Lihat Detail Proyek</span>
+                  <IconArrowRight className="size-4" />
                 </a>
               </div>
             </div>

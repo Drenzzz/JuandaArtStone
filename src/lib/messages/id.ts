@@ -28,6 +28,8 @@ export const messages = {
     notProvided: "Belum tersedia",
     close: "Tutup",
     backToHome: "Kembali ke Beranda",
+    minutes: "menit baca",
+    readMore: "Baca selengkapnya",
   },
   home: {
     categoriesTitle: "Pilihan Material Batu",

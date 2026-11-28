@@ -1,9 +1,12 @@
-import { IconBrandWhatsapp } from "@tabler/icons-react";
+import { IconArrowRight, IconBrandWhatsapp } from "@tabler/icons-react";
+import { cn } from "cn";
 import { useData } from "vike-react/useData";
 import { ArticleIndexRow } from "../../../components/guest/article/article-index-row";
 import { ReadingProgressBar } from "../../../components/guest/article/reading-progress-bar";
 import { ShareButtons } from "../../../components/guest/article/share-buttons";
 import { GuestShell } from "../../../components/guest/layout/guest-shell";
+import { buttonVariants } from "../../../components/ui/button";
+import { MagneticButton } from "../../../components/ui/magnetic-button";
 import { mediaSrcSet, mediaUrl } from "../../../lib/cdn";
 import { t } from "../../../lib/messages/id";
 import { buildGeneralWhatsappMessage, buildWhatsappUrl } from "../../../lib/whatsapp";
@@ -25,6 +28,7 @@ export default function Page() {
     useData<Awaited<ReturnType<typeof data>>>();
 
   const published = formatArticleDate(article.publishedAt);
+  const metaParts = [published, `${article.readingMinutes} ${t("common.minutes")}`].filter(Boolean);
   const waHref = buildWhatsappUrl(
     settings.whatsappNumber,
     buildGeneralWhatsappMessage(`Saya baru membaca artikel "${article.title}" dan ingin berkonsultasi.`),
@@ -34,96 +38,113 @@ export default function Page() {
     <GuestShell settings={settings}>
       <ReadingProgressBar />
 
-      <article className="mx-auto w-full max-w-4xl px-4 py-10 md:px-8 md:py-16">
-        <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs uppercase tracking-[0.14em] text-muted-foreground">
-          <a href="/" className="hover:text-foreground">
+      <article className="mx-auto w-full max-w-4xl px-4 pt-24 pb-16 sm:px-6 md:pt-28">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-7 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground sm:text-sm"
+        >
+          <a href="/" className="transition-colors hover:text-foreground">
             {t("nav.home")}
           </a>
           <span aria-hidden="true">/</span>
-          <a href="/articles" className="hover:text-foreground">
+          <a href="/articles" className="transition-colors hover:text-foreground">
             {t("nav.articles")}
           </a>
           <span aria-hidden="true">/</span>
           <a
             href={`/articles?category=${article.category.slug}`}
-            className="hover:text-foreground"
+            className="transition-colors hover:text-foreground"
           >
             {article.category.name}
           </a>
         </nav>
 
-        <header className="space-y-5">
-          <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="font-medium text-primary">{article.category.name}</span>
-            {published && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{published}</span>
-              </>
-            )}
-            <span aria-hidden="true">•</span>
-            <span>
-              {article.readingMinutes} {t("common.minutes")}
+        <header className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-muted-foreground sm:text-sm">
+            <span className="rounded-full bg-secondary/12 px-3.5 py-1 text-secondary">
+              {article.category.name}
             </span>
+            <span className="tabular-nums">{metaParts.join(" · ")}</span>
           </div>
 
-          <h1 className="font-serif text-3xl font-normal leading-tight tracking-tight text-foreground md:text-5xl">
+          <h1 className="font-serif text-3xl leading-[1.1] font-bold tracking-tight text-foreground md:text-5xl">
             {article.title}
           </h1>
 
           {article.excerptPlain && (
-            <p className="text-lg leading-relaxed text-muted-foreground">{article.excerptPlain}</p>
+            <p className="text-base leading-relaxed text-foreground/75 md:text-lg">
+              {article.excerptPlain}
+            </p>
           )}
         </header>
 
         {article.cover && (
-          <figure className="my-10 overflow-hidden bg-muted">
+          <figure className="my-8 overflow-hidden rounded-3xl border border-border/60 bg-muted md:my-10">
             <img
               src={mediaUrl(article.cover, 1600)}
               srcSet={mediaSrcSet(article.cover)}
               sizes="(max-width: 896px) 100vw, 896px"
               alt={article.title}
+              width={article.cover.width || 1600}
+              height={article.cover.height || 900}
+              fetchPriority="high"
               className="aspect-[16/9] w-full object-cover"
             />
           </figure>
         )}
 
         <div
-          className="prose prose-stone prose-lg mt-10 max-w-none leading-relaxed text-foreground/90 prose-headings:font-serif prose-headings:font-normal prose-a:text-primary"
+          className="prose prose-stone prose-lg mt-8 max-w-none leading-relaxed text-foreground/90 prose-headings:font-serif prose-headings:font-bold prose-a:text-primary"
           dangerouslySetInnerHTML={{ __html: article.bodyHtml }}
         />
 
-        <div className="mt-12 border-t border-border pt-8">
-          <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <ShareButtons title={article.title} url={absoluteUrl} />
+        <div className="jas-mineral-gradient mt-12 flex flex-col justify-between gap-5 rounded-3xl border border-border/70 p-6 sm:flex-row sm:items-center sm:p-8">
+          <ShareButtons title={article.title} url={absoluteUrl} />
 
-            {waHref ? (
+          {waHref ? (
+            <MagneticButton>
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center justify-center gap-2 bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                className={cn(
+                  buttonVariants({ variant: "secondary", size: "lg" }),
+                  "min-h-11 rounded-full px-6 text-sm font-semibold",
+                )}
               >
-                <IconBrandWhatsapp className="h-4 w-4" />
-                {t("common.consultWhatsapp")}
+                <IconBrandWhatsapp className="size-4" />
+                {t("common.askWhatsapp")}
               </a>
-            ) : (
-              <a
-                href="/contact"
-                className="inline-flex min-h-11 items-center justify-center bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-              >
-                {t("nav.contact")}
-              </a>
-            )}
-          </div>
+            </MagneticButton>
+          ) : (
+            <a
+              href="/contact"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "min-h-11 rounded-full px-6 text-sm font-semibold",
+              )}
+            >
+              {t("nav.contact")}
+              <IconArrowRight className="size-4" />
+            </a>
+          )}
         </div>
 
         {relatedArticles.length > 0 && (
-          <section className="mt-16 border-t border-border pt-12">
-            <h2 className="mb-4 font-serif text-2xl font-normal text-foreground">
-              Artikel Terkait
-            </h2>
-            <div>
+          <section className="mt-14 border-t border-border/70 pt-10">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 className="font-serif text-2xl font-bold tracking-tight text-foreground">
+                Artikel Terkait
+              </h2>
+              <a
+                href="/articles"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                Semua Artikel
+                <IconArrowRight className="size-4" />
+              </a>
+            </div>
+            <div className="space-y-4">
               {relatedArticles.map((item) => (
                 <ArticleIndexRow key={item.id} article={item} />
               ))}
