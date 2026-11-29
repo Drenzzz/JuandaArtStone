@@ -1,9 +1,13 @@
-// https://vike.dev/onPageTransitionStart
-
 import type { PageContextClient } from "vike/types";
+import { playLeave } from "../lib/page-transition";
 
 export async function onPageTransitionStart(pageContext: Partial<PageContextClient>) {
-  console.log("Page transition start");
-  console.log("pageContext.isBackwardNavigation", pageContext.isBackwardNavigation);
+  if (
+    pageContext.urlPathname?.startsWith("/admin") ||
+    (typeof window !== "undefined" && pageContext.urlPathname === window.location.pathname)
+  ) {
+    return;
+  }
   document.body.classList.add("page-transition");
+  await playLeave();
 }

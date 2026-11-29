@@ -7,7 +7,6 @@ import { SiteFooter } from "./site-footer";
 import { SkipLink } from "./skip-link";
 
 const SmoothScroll = lazy(() => import("./smooth-scroll"));
-const PageTransitionOverlay = lazy(() => import("./page-transition-overlay"));
 
 export function GuestShell({
   settings,
@@ -31,7 +30,6 @@ export function GuestShell({
         {mounted && (
           <Suspense fallback={null}>
             <SmoothScroll />
-            <PageTransitionOverlay />
           </Suspense>
         )}
         <MainNav

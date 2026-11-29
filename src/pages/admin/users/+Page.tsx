@@ -32,6 +32,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../../components/ui/table";
+import { formString } from "../../../lib/form";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 
@@ -110,9 +111,9 @@ export default function Page() {
     setFormErr("");
     const fd = new FormData(ev.currentTarget);
     createMutation.mutate({
-      name: String(fd.get("name") ?? "").trim(),
-      email: String(fd.get("email") ?? "").trim(),
-      password: String(fd.get("password") ?? ""),
+      name: formString(fd, "name").trim(),
+      email: formString(fd, "email").trim(),
+      password: formString(fd, "password"),
       role: roleDraft,
     });
   }

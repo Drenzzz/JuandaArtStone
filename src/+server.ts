@@ -11,5 +11,7 @@ export default {
   fetch: app.fetch,
   prod: {
     port,
+    // Hanya Caddy yang boleh menjangkau app (FR-I05, FR-I12); X-Forwarded-For dipercaya karena itu.
+    hostname: process.env.HOST ?? "127.0.0.1",
   },
 } satisfies Server;

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formString } from "../../../lib/form";
 import { t } from "../../../lib/messages/id";
 import { toast } from "../../../lib/toast";
 import { Button } from "../../ui/button";
@@ -35,11 +36,11 @@ export function InquiryForm({
 
     const form = new FormData(ev.currentTarget);
     const payload = {
-      name: String(form.get("name") ?? "").trim(),
-      phone: String(form.get("phone") ?? "").trim(),
-      email: String(form.get("email") ?? "").trim(),
-      message: String(form.get("message") ?? "").trim(),
-      honeypot: String(form.get("company_website") ?? ""),
+      name: formString(form, "name").trim(),
+      phone: formString(form, "phone").trim(),
+      email: formString(form, "email").trim(),
+      message: formString(form, "message").trim(),
+      honeypot: formString(form, "company_website"),
       productId,
       sourcePath,
       formLoadedAt: loadedAt || Date.now() - 4000,
