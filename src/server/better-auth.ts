@@ -16,7 +16,7 @@ function getDatabase(_runtime?: RuntimeAdapter): BetterAuthOptions["database"] {
   });
 }
 
-async function sendResetEmail({ user, url }: { user: { email: string; name?: string }; url: string }) {
+export async function sendResetEmail({ user, url }: { user: { email: string; name?: string }; url: string }) {
   const apiKey = env.RESEND_API_KEY?.trim();
   const from = env.MAIL_FROM?.trim() || "noreply@juandaartstone.com";
   if (!apiKey || apiKey === "re_your-key") {

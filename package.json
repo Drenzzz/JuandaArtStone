@@ -3,7 +3,7 @@
   "scripts": {
     "dev": "vike dev --port 4422",
     "build": "vike build",
-    "test": "bun test",
+    "test": "bun test src",
     "typecheck": "tsc --noEmit",
     "preview": "vike build && vike preview --port 4422",
     "drizzle:generate": "drizzle-kit generate",
@@ -12,7 +12,8 @@
     "db:seed": "bun src/database/seed.ts",
     "seed:admin": "bun src/database/seed-admin.ts",
     "lint": "oxlint --type-aware .",
-    "prod": "vike build && node ./dist/server/index.mjs"
+    "prod": "vike build && node ./dist/server/index.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
