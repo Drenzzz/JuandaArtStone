@@ -15,6 +15,7 @@ import {
   categoryKindSchema,
   categoryUpdateSchema,
 } from "../../../lib/validations/categories.schema";
+import { requirePermission } from "../../permissions";
 import type { AdminEnv } from "./core";
 
 function resolveCategoryTable(kind: "products" | "articles" | "portfolio") {
@@ -189,6 +190,10 @@ export function createAdminCategoriesRouter(): Hono<AdminEnv> {
     }
     const id = c.req.param("id");
     const force = c.req.query("force") === "true";
+    if (force) {
+      const denied = requirePermission("category:purge", c.get("auth").role);
+      if (denied) return denied;
+    }
     const { table, contentTable } = resolveCategoryTable(parsedKind.data);
     const db = dbPostgres();
 

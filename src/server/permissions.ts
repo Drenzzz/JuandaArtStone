@@ -41,8 +41,18 @@ export async function requireAuth(
   }
 }
 
+// Hanya ADMIN: kelola user, pengaturan bisnis, hapus permanen, hapus media.
+// STAF: CRUD konten, kategori (soft), inquiry.
+export const ADMIN_ONLY_PERMISSIONS = [
+  "user:manage",
+  "settings:write",
+  "content:purge",
+  "category:purge",
+  "media:delete",
+] as const;
+
 export function can(permission: string, role: Role | null): boolean {
-  if (permission === "user:manage") return role === "ADMIN";
+  if ((ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(permission)) return role === "ADMIN";
   return role === "ADMIN" || role === "STAF";
 }
 

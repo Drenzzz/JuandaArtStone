@@ -22,6 +22,7 @@ import {
   productUpdateSchema,
 } from "../../../lib/validations/products.schema";
 import { projectDraftSchema, projectUpdateSchema } from "../../../lib/validations/projects.schema";
+import { requirePermission } from "../../permissions";
 import type { AdminEnv } from "./core";
 
 const KIND_SCHEMA = z.enum(["products", "articles", "projects"]);
@@ -756,6 +757,10 @@ export function createAdminContentRouter(): Hono<AdminEnv> {
     if (!kind) return c.json({ error: { code: "NOT_FOUND", message: "Resource tidak valid" } }, 404);
     const id = c.req.param("id");
     const force = c.req.query("force") === "true";
+    if (force) {
+      const denied = requirePermission("content:purge", c.get("auth").role);
+      if (denied) return denied;
+    }
     const db = dbPostgres();
     const table = kind === "products" ? products : kind === "articles" ? articles : projects;
 

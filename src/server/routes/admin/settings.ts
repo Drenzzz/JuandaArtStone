@@ -4,6 +4,7 @@ import { dbPostgres } from "../../../database/drizzle/db";
 import { businessSettings } from "../../../database/drizzle/schema/products";
 import { settingsUpdateSchema } from "../../../lib/validations/settings.schema";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "../../../lib/whatsapp";
+import { requirePermission } from "../../permissions";
 import type { AdminEnv } from "./core";
 
 export function createAdminSettingsRouter(): Hono<AdminEnv> {
@@ -31,6 +32,8 @@ export function createAdminSettingsRouter(): Hono<AdminEnv> {
   });
 
   router.patch("/", async (c) => {
+    const denied = requirePermission("settings:write", c.get("auth").role);
+    if (denied) return denied;
     let body: unknown;
     try {
       body = await c.req.json();

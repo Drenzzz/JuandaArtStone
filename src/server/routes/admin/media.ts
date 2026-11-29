@@ -14,6 +14,7 @@ import {
 import { mediaUrl } from "../../../lib/cdn";
 import { mediaCreateSchema } from "../../../lib/validations/media.schema";
 import { signCloudinaryParams } from "../../cloudinary-sign";
+import { requirePermission } from "../../permissions";
 import type { AdminEnv } from "./core";
 
 function mediaWithUrls(row: typeof media.$inferSelect) {
@@ -130,6 +131,8 @@ export function createAdminMediaRouter(): Hono<AdminEnv> {
   });
 
   router.delete("/:id", async (c) => {
+    const denied = requirePermission("media:delete", c.get("auth").role);
+    if (denied) return denied;
     const id = c.req.param("id");
     const db = dbPostgres();
 
