@@ -1,21 +1,9 @@
-# One command: docker compose up --build
-# App reads secrets from .env (BETTER_AUTH_SECRET, POSTGRES_PASSWORD, ...).
+# PostgreSQL untuk development lokal saja. Produksi memakai systemd + Node (tanpa Docker).
 services:
-  app:
-    build: .
-    ports:
-      - "4422:4422"
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-juanda}
-      BETTER_AUTH_URL: http://localhost:4422
-    depends_on:
-      db:
-        condition: service_healthy
-
   db:
     image: postgres:17
+    ports:
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}

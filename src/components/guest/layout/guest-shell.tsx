@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { domMax, LazyMotion } from "motion/react";
+import { domAnimation, LazyMotion } from "motion/react";
 import type { PublicBusinessSettings } from "../../../database/drizzle/queries/public";
 import { FloatingWhatsApp } from "./floating-whatsapp";
 import { MainNav } from "./main-nav";
@@ -24,7 +24,7 @@ export function GuestShell({
   }, []);
 
   return (
-    <LazyMotion features={domMax}>
+    <LazyMotion features={domAnimation}>
       <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
         <SkipLink />
         {mounted && (

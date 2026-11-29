@@ -21,9 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/my-app
+      PORT: 4422
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/juanda_test
       BETTER_AUTH_SECRET: ci-only-secret-for-build-and-tests-1234567890
-      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_URL: http://localhost:4422
+      SITE_URL: https://juandaartstone.com
+      INQUIRY_SALT: ci-only-inquiry-salt-1234567890
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -43,5 +46,5 @@ jobs:
       - name: Typecheck
         run: bun run typecheck
 
-      - name: Build
-        run: bun run build
+      - name: Build & Security Check
+        run: bash scripts/security-check.sh

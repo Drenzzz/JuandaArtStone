@@ -31,11 +31,8 @@ if grep -rnE '\b(price|harga)\b' src/database/drizzle/schema/ 2>/dev/null; then
 fi
 echo "OK: 0 kolom harga di schema."
 
-echo "[4/4] Cek ukuran gzip entry JS client (target publik <= 150 KB gzip)..."
-if [ -d dist/client/assets/entries ]; then
-  TOTAL_GZIP=$(find dist/client/assets/entries -name '*.js' -exec gzip -c {} + | wc -c)
-  TOTAL_KB=$((TOTAL_GZIP / 1024))
-  echo "Total gzip entries JS: ${TOTAL_KB} KB"
-fi
+echo "[4/4] Cek anggaran JS publik (gzip, per halaman)..."
+# Target baseline 150 KB belum tercapai (React+Vike+GSAP); ceiling sementara mencegah regresi. Lihat docs/runbook.md.
+JS_BUDGET_KB="${JS_BUDGET_KB:-230}" node scripts/bundle-size.mjs
 
 echo "Security check lulus."
