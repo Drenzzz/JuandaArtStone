@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { IconBrandWhatsapp, IconMenu2 } from "@tabler/icons-react";
+import { IconMenu2, IconX } from "@tabler/icons-react";
 import { cn } from "cn";
+import { AnimatePresence, m } from "motion/react";
 import { usePageContext } from "vike-react/usePageContext";
-import { Button, buttonVariants } from "../../ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "../../ui/sheet";
+import { Button } from "../../ui/button";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "../../ui/sheet";
 import { t } from "../../../lib/messages/id";
-import { buildGeneralWhatsappMessage, buildWhatsappUrl } from "../../../lib/whatsapp";
 
 export interface MainNavProps {
   siteName: string;
@@ -23,11 +23,26 @@ const NAV_ITEMS = [
   { href: "/contact", label: () => t("nav.contact") },
 ];
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.12 },
+  },
+};
+
+const itemVariants = {
+  hidden: { x: -28, opacity: 0 },
+  show: {
+    x: 0,
+    opacity: 1,
+    transition: { type: "spring", stiffness: 300, damping: 26 } as const,
+  },
+};
+
 export function MainNav({
   siteName,
   logoUrl,
-  whatsappNumber,
-  whatsappMessage,
   overDarkHero = false,
 }: MainNavProps) {
   const { urlPathname } = usePageContext();
@@ -35,17 +50,13 @@ export function MainNav({
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    const onScroll = () => setScrolled(window.scrollY > 50);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const isTransparent = overDarkHero && !scrolled;
-  const waHref = buildWhatsappUrl(
-    whatsappNumber,
-    buildGeneralWhatsappMessage(whatsappMessage),
-  );
 
   return (
     <header
@@ -54,14 +65,14 @@ export function MainNav({
         isTransparent
           ? "bg-gradient-to-b from-black/80 via-black/40 to-transparent py-5 text-white"
           : scrolled
-            ? "border-b border-border/80 bg-background/90 py-3 text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.14)] backdrop-blur-xl"
-            : "border-b border-border/70 bg-background/95 py-3.5 text-foreground backdrop-blur-md",
+            ? "border-b border-border/60 bg-background/85 py-3 text-foreground shadow-[0_8px_30px_-12px_rgba(0,0,0,0.15)] backdrop-blur-xl"
+            : "border-b border-border/50 bg-background/90 py-4 text-foreground backdrop-blur-md",
       )}
     >
       <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="/"
-          className="inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight transition-opacity duration-300 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="relative z-50 inline-flex items-center gap-2.5 font-serif text-xl font-bold tracking-tight transition-opacity duration-300 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {logoUrl && (
             <img
@@ -83,10 +94,10 @@ export function MainNav({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "group relative py-2 text-xs font-bold tracking-[0.2em] uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isTransparent
-                    ? "text-white/85 hover:text-white"
-                    : "text-foreground/75 hover:text-primary",
+                    ? "text-white/90 drop-shadow-sm hover:text-white"
+                    : "text-foreground/70 hover:text-primary",
                   active && (isTransparent ? "text-white" : "text-primary"),
                 )}
               >
@@ -112,54 +123,68 @@ export function MainNav({
                   size="icon"
                   aria-label={t("nav.menu")}
                   className={cn(
-                    "min-h-11 min-w-11 rounded-full",
-                    isTransparent && "text-white hover:bg-white/10",
+                    "relative z-50 h-11 w-11 rounded-full transition-colors",
+                    isTransparent && !open && "text-white hover:bg-white/20",
                   )}
                 />
               }
             >
-              <IconMenu2 className="size-5" />
+              {open ? <IconX className="size-6" /> : <IconMenu2 className="size-6" />}
             </SheetTrigger>
-            <SheetContent side="left" className="h-[100dvh] w-full max-w-sm bg-background text-foreground">
-              <SheetHeader>
-                <SheetTitle className="font-serif text-xl">{siteName}</SheetTitle>
-              </SheetHeader>
-              <nav aria-label={t("nav.menu")} className="flex flex-col gap-1.5 px-4 py-6">
-                {NAV_ITEMS.map((item) => {
-                  const active =
-                    urlPathname === item.href || urlPathname.startsWith(`${item.href}/`);
-                  return (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      aria-current={active ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-11 items-center rounded-xl px-3.5 text-base font-medium transition-colors",
-                        active
-                          ? "bg-muted font-semibold text-primary"
-                          : "text-foreground/80 hover:bg-muted/60 hover:text-foreground",
-                      )}
-                    >
-                      {item.label()}
-                    </a>
-                  );
-                })}
-                {waHref && (
-                  <a
-                    href={waHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      buttonVariants({ variant: "secondary", size: "lg" }),
-                      "mt-4 min-h-11 w-full rounded-full",
-                    )}
+
+            <SheetContent
+              side="left"
+              showCloseButton={false}
+              className="flex h-[100dvh] w-full max-w-none flex-col items-start justify-center border-none bg-background/90 p-0 backdrop-blur-2xl data-[side=left]:w-full data-[side=left]:sm:max-w-none"
+            >
+              <SheetTitle className="sr-only">{siteName}</SheetTitle>
+              <SheetClose
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("common.close")}
+                    className="absolute top-4 right-4 h-11 w-11 rounded-full bg-muted text-foreground"
+                  />
+                }
+              >
+                <IconX className="size-6" />
+              </SheetClose>
+
+              <AnimatePresence>
+                {open && (
+                  <m.nav
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="show"
+                    exit="hidden"
+                    aria-label={t("nav.menu")}
+                    className="flex w-full flex-col items-start gap-6 px-10"
                   >
-                    <IconBrandWhatsapp className="size-4" />
-                    {t("nav.whatsappCta")}
-                  </a>
+                    {NAV_ITEMS.map((item) => {
+                      const active =
+                        urlPathname === item.href || urlPathname.startsWith(`${item.href}/`);
+                      return (
+                        <m.div key={item.href} variants={itemVariants}>
+                          <a
+                            href={item.href}
+                            onClick={() => setOpen(false)}
+                            aria-current={active ? "page" : undefined}
+                            className={cn(
+                              "block py-1 text-3xl font-bold tracking-[0.06em] uppercase transition-colors duration-300",
+                              active
+                                ? "text-primary"
+                                : "text-foreground hover:text-primary",
+                            )}
+                          >
+                            {item.label()}
+                          </a>
+                        </m.div>
+                      );
+                    })}
+                  </m.nav>
                 )}
-              </nav>
+              </AnimatePresence>
             </SheetContent>
           </Sheet>
         </div>
