@@ -209,30 +209,29 @@ export default function Page() {
               )}
               <div className="grid gap-1.5">
                 <Label htmlFor="u-name">Nama</Label>
-                <Input id="u-name" name="name" required />
+                <Input id="u-name" name="name" autoComplete="off" required />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="u-email">Email</Label>
-                <Input id="u-email" name="email" type="email" required />
+                <Input id="u-email" name="email" type="email" autoComplete="off" required />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="u-pass">Kata Sandi (min 8 karakter)</Label>
-                <PasswordInput id="u-pass" name="password" minLength={8} required />
+                <PasswordInput id="u-pass" name="password" minLength={8} autoComplete="new-password" required />
               </div>
               <div className="grid gap-1.5">
                 <Label>Peran</Label>
                 <Select
                   value={roleDraft}
-                  items={ROLE_ITEMS}
+                  items={{ STAF: ROLE_ITEMS.STAF }}
                   onValueChange={(v) => {
-                    if (v === "ADMIN" || v === "STAF") setRoleDraft(v);
+                    if (v === "STAF") setRoleDraft(v);
                   }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ADMIN">ADMIN (Penuh)</SelectItem>
                     <SelectItem value="STAF">STAF (Konten &amp; Inquiry)</SelectItem>
                   </SelectContent>
                 </Select>
