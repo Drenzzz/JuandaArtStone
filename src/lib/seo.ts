@@ -17,7 +17,11 @@ export function buildMeta(input: MetaInput): Record<string, string> {
     title: input.title,
     description: input.description,
     canonical: `${base}${input.canonicalPath.startsWith("/") ? input.canonicalPath : `/${input.canonicalPath}`}`,
-    ...(input.ogImage ? { ogImage: input.ogImage.startsWith("http") ? input.ogImage : `${base}${input.ogImage}` } : {}),
+    ogImage: input.ogImage
+      ? input.ogImage.startsWith("http")
+        ? input.ogImage
+        : `${base}${input.ogImage}`
+      : `${base}/images/og-default.png`,
     ...(input.noindex ? { robots: "noindex, follow" } : {}),
   };
 }
