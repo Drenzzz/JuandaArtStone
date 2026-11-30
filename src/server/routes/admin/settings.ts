@@ -54,8 +54,9 @@ export function createAdminSettingsRouter(): Hono<AdminEnv> {
       );
     }
 
-    const normalizedWa = normalizeWhatsappNumber(parsed.data.whatsappNumber);
-    if (!isValidWhatsappNumber(normalizedWa)) {
+    const rawWa = (parsed.data.whatsappNumber ?? "").trim();
+    const normalizedWa = rawWa ? normalizeWhatsappNumber(rawWa) : "";
+    if (rawWa && !isValidWhatsappNumber(normalizedWa)) {
       return c.json(
         {
           error: {

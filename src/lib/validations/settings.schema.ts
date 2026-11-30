@@ -3,7 +3,7 @@ import { z } from "zod";
 export const settingsUpdateSchema = z.object({
   siteName: z.string().min(1).max(120),
   businessName: z.string().min(1).max(120),
-  whatsappNumber: z.string().min(6).max(30),
+  whatsappNumber: z.string().max(30).optional().default(""),
   whatsappMessage: z.string().max(1000).optional().nullable(),
   address: z.string().max(500).optional().nullable(),
   mapsUrl: z.string().url().optional().nullable().or(z.literal("")),
