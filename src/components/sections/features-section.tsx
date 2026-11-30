@@ -52,23 +52,23 @@ export function FeaturesSection() {
   }, []);
 
   return (
-    <section ref={rootRef} className="bg-background py-14 md:py-20">
+    <section ref={rootRef} className="bg-neutral-950 py-14 text-[#f7f3ed] md:py-20">
       <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:px-8">
         <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-span-5">
           <div>
-            <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight text-foreground md:text-4xl">
+            <h2 className="font-serif text-3xl leading-tight font-bold tracking-tight text-white md:text-4xl">
               {t("home.standardsTitle")}
             </h2>
-            <p className="mt-3 max-w-md text-base leading-relaxed text-foreground/75">
+            <p className="mt-3 max-w-md text-base leading-relaxed text-[#d9cbb9]/85">
               {t("home.standardsSubtitle")}
             </p>
           </div>
 
-          <div className="jas-mineral-dark-gradient overflow-hidden rounded-2xl border border-border/30 p-5 text-[#f4ede3]">
+          <div className="overflow-hidden rounded-2xl border border-white/15 bg-white/[0.04] p-5 text-[#f4ede3]">
             <AsciiStoneCanvas
-              cols={40}
-              rows={9}
-              className="w-full text-[#e4d5c3]/75 transition-colors hover:text-[#f5ebe0]"
+              cols={56}
+              rows={13}
+              className="w-full text-[#e4d5c3]/80 transition-colors hover:text-[#f5ebe0]"
             />
             <p className="mt-4 text-xs leading-relaxed text-[#d9cbb9]/80">
               Struktur pori dan urat alami setiap lempeng batu disortir langsung sebelum dipotong dan dikirim.
@@ -76,13 +76,13 @@ export function FeaturesSection() {
           </div>
         </div>
 
-        <ol className="standards-list divide-y divide-border/80 border-y border-border/80 lg:col-span-6 lg:col-start-7">
+        <ol className="standards-list divide-y divide-white/15 border-y border-white/15 lg:col-span-6 lg:col-start-7">
           {STANDARDS.map((item) => (
             <li key={item.title} className="standard-row py-6 md:py-7">
-              <h3 className="font-serif text-xl font-bold tracking-tight text-foreground md:text-2xl">
+              <h3 className="font-serif text-xl font-bold tracking-tight text-white md:text-2xl">
                 {item.title}
               </h3>
-              <p className="mt-2 max-w-xl text-base leading-relaxed text-foreground/75">
+              <p className="mt-2 max-w-xl text-base leading-relaxed text-[#d9cbb9]/85">
                 {item.description}
               </p>
             </li>

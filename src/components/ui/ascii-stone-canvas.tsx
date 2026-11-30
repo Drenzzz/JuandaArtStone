@@ -42,8 +42,8 @@ function computeGrid(
 }
 
 export function AsciiStoneCanvas({
-  cols = 44,
-  rows = 12,
+  cols = 56,
+  rows = 13,
   className,
 }: {
   cols?: number;
@@ -52,27 +52,50 @@ export function AsciiStoneCanvas({
 }) {
   const preRef = useRef<HTMLPreElement>(null);
   const pointerRef = useRef({ x: 0.5, y: 0.5, active: false });
+  const colsRef = useRef(cols);
   const [staticFrame] = useState(() =>
     computeGrid(cols, rows, 1.2, { x: 0.5, y: 0.5, active: false }),
   );
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = preRef.current;
+    if (!el || typeof window === "undefined") return;
+
+    const updateCols = () => {
+      const style = window.getComputedStyle(el);
+      const fontSize = parseFloat(style.fontSize) || 11;
+      const tracking = parseFloat(style.letterSpacing) || 0;
+      // Lebar 1 karakter monospace (~0.6em) + tracking agar grid mengisi penuh lebar kartu
+      const charWidth = fontSize * 0.6 + tracking;
+      const measured = Math.floor(el.clientWidth / Math.max(4, charWidth));
+      colsRef.current = Math.max(24, Math.min(96, measured || cols));
+    };
+
+    updateCols();
+    const ro = new ResizeObserver(updateCols);
+    ro.observe(el);
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.textContent = computeGrid(colsRef.current, rows, 1.2, pointerRef.current);
+      return () => ro.disconnect();
+    }
 
     let rafId = 0;
-    let start = performance.now();
+    const start = performance.now();
 
     const tick = (now: number) => {
       const t = (now - start) / 1000;
       if (preRef.current) {
-        preRef.current.textContent = computeGrid(cols, rows, t, pointerRef.current);
+        preRef.current.textContent = computeGrid(colsRef.current, rows, t, pointerRef.current);
       }
       rafId = window.requestAnimationFrame(tick);
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
   }, [cols, rows]);
 
   return (
@@ -91,7 +114,7 @@ export function AsciiStoneCanvas({
         pointerRef.current.active = false;
       }}
       className={cn(
-        "select-none overflow-hidden font-mono text-[11px] leading-[1.15] tracking-[0.14em]",
+        "w-full select-none overflow-hidden whitespace-pre font-mono text-[10px] leading-[1.15] tracking-[0.12em] sm:text-[11px] sm:tracking-[0.14em]",
         className,
       )}
     >
