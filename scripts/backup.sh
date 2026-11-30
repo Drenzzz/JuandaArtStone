@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Backup harian PostgreSQL ke storage eksternal (FR-I06). Retensi: 7 harian + 4 mingguan.
-# Env: BACKUP_ENV_FILE (default /etc/juanda/juanda.env), BACKUP_REMOTE (rclone, mis. "b2:juanda-backup"),
-#      BACKUP_DIR (default /var/backups/juanda), BACKUP_GPG_PASSPHRASE_FILE (opsional, enkripsi file env).
+# Env: BACKUP_ENV_FILE (default /home/drenzzz/juandaartstone/.env),
+#      BACKUP_REMOTE (rclone, mis. "r2:juandaartstone/database"),
+#      BACKUP_DIR (default /home/drenzzz/backups/juanda),
+#      BACKUP_GPG_PASSPHRASE_FILE (opsional, enkripsi file env).
 set -euo pipefail
 
-ENV_FILE="${BACKUP_ENV_FILE:-/etc/juanda/juanda.env}"
-BACKUP_DIR="${BACKUP_DIR:-/var/backups/juanda}"
-: "${BACKUP_REMOTE:?BACKUP_REMOTE wajib diisi (tujuan rclone di luar VPS)}"
+ENV_FILE="${BACKUP_ENV_FILE:-/home/drenzzz/juandaartstone/.env}"
+BACKUP_DIR="${BACKUP_DIR:-/home/drenzzz/backups/juanda}"
+: "${BACKUP_REMOTE:?BACKUP_REMOTE wajib diisi (tujuan rclone di luar VPS, mis. r2:juandaartstone/database)}"
 
 DATABASE_URL="$(grep -E '^DATABASE_URL=' "$ENV_FILE" | head -n1 | cut -d= -f2-)"
 [ -n "$DATABASE_URL" ] || { echo "DATABASE_URL tidak ada di $ENV_FILE" >&2; exit 1; }

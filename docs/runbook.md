@@ -1,13 +1,14 @@
 # Runbook Operasional — Juanda Art Stone
 
-## 1. Informasi Layanan
+## 1. Informasi Layanan (VPS NAT)
 
 - **Aplikasi:** Single-app Vike SSR + Hono + React 19
 - **Port:** `4422` (bind `127.0.0.1`)
-- **Service systemd:** `juanda-app.service` (user non-root `juanda`, working dir `/srv/juanda/app`)
-- **Environment file:** `/etc/juanda/juanda.env` (mode `600`)
-- **Reverse proxy:** Caddy (`80`/`443` → `127.0.0.1:4422`, meneruskan `X-Forwarded-For` dan `X-Real-IP`, redirect `www` ke apex)
+- **Service systemd:** `juanda-app.service` (user `drenzzz`, working dir `/home/drenzzz/juandaartstone`)
+- **Environment file:** `/home/drenzzz/juandaartstone/.env` (mode `600`)
+- **Reverse proxy:** NAT Router (`103.155.224.225:443` HTTPS) → Caddy (`:80` HTTP-only, `trusted_proxies 10.1.1.0/21`) → `127.0.0.1:4422`
 - **Database:** PostgreSQL (`127.0.0.1:5432`, tidak dibuka ke internet)
+- **Outbound catatan NAT:** Port `tcp/25` (SMTP) diblokir provider; email reset sandi memakai Resend HTTPS API (`443`) dan backup memakai `rclone` HTTPS (`443`).
 
 ## 2. Perintah Harian & Monitoring
 
@@ -33,13 +34,13 @@ Setelah deploy atau perubahan `infra/Caddyfile`:
 curl -i https://juandaartstone.com/api/v1/health
 ```
 
-## 4. Backup Harian
+## 4. Backup Harian (Cloudflare R2)
 
-Dijalankan oleh cron/systemd timer harian menggunakan `scripts/backup.sh`:
+Dijalankan oleh cron/systemd timer harian menggunakan `scripts/backup.sh` dengan `BACKUP_REMOTE=r2:juandaartstone/database`:
 
-- `pg_dump` dikompresi gzip, diverifikasi `gzip -t`, lalu dikirim via `rclone` ke storage eksternal (`BACKUP_REMOTE`).
+- `pg_dump` dikompresi gzip, diverifikasi `gzip -t`, lalu dikirim via `rclone` ke `r2:juandaartstone/database`.
 - Retensi: 7 harian + 4 mingguan (RPO 24 jam).
-- File `/etc/juanda/juanda.env` dienkripsi simetris GPG bila `BACKUP_GPG_PASSPHRASE_FILE` disetel.
+- File `/home/drenzzz/juandaartstone/.env` dienkripsi simetris GPG bila `BACKUP_GPG_PASSPHRASE_FILE` disetel.
 
 ## 5. Catatan Anggaran JS Publik
 

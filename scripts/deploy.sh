@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Deploy: build di lokal/CI, VPS hanya menerima artifact (06 §7). Rollback = deploy tag lama.
-# Usage: DEPLOY_HOST=juanda@vps scripts/deploy.sh [git-tag]
-# Env: DEPLOY_HOST (wajib), DEPLOY_PATH (default /srv/juanda/app), PORT (default 4422)
+# Usage: DEPLOY_HOST=drenzzz@103.155.224.225 DEPLOY_PORT=26989 BACKUP_REMOTE=r2:juandaartstone/database scripts/deploy.sh [git-tag]
+# Env: DEPLOY_HOST (wajib), DEPLOY_PORT (default 22), DEPLOY_PATH (default /home/drenzzz/juandaartstone), PORT (default 4422)
 set -euo pipefail
 
-: "${DEPLOY_HOST:?DEPLOY_HOST wajib, mis. juanda@203.0.113.10}"
-DEPLOY_PATH="${DEPLOY_PATH:-/srv/juanda/app}"
+: "${DEPLOY_HOST:?DEPLOY_HOST wajib, mis. drenzzz@103.155.224.225}"
+DEPLOY_PORT="${DEPLOY_PORT:-22}"
+DEPLOY_PATH="${DEPLOY_PATH:-/home/drenzzz/juandaartstone}"
 PORT="${PORT:-4422}"
 TAG="${1:-}"
+SSH_OPTS=(-p "$DEPLOY_PORT")
+RSYNC_RSH="ssh -p $DEPLOY_PORT"
 
 cd "$(dirname "$0")/.."
 SRC="$PWD"
@@ -25,31 +28,31 @@ echo "[1/7] Build ($(git rev-parse --short HEAD))"
 bun install --frozen-lockfile
 bun run lint
 bun run typecheck
-bun test
+bun run test
 bun run build
 bash scripts/security-check.sh
 
 echo "[2/7] Kirim artifact"
-rsync -az --delete dist/ "$DEPLOY_HOST:$DEPLOY_PATH/dist/"
-rsync -az package.json bun.lock drizzle.config.ts "$DEPLOY_HOST:$DEPLOY_PATH/"
-rsync -az --delete src/database/migrations/ "$DEPLOY_HOST:$DEPLOY_PATH/src/database/migrations/"
-rsync -az src/server/load.ts "$DEPLOY_HOST:$DEPLOY_PATH/src/server/load.ts"
+rsync -az -e "$RSYNC_RSH" --delete dist/ "$DEPLOY_HOST:$DEPLOY_PATH/dist/"
+rsync -az -e "$RSYNC_RSH" package.json bun.lock drizzle.config.ts "$DEPLOY_HOST:$DEPLOY_PATH/"
+rsync -az -e "$RSYNC_RSH" --delete src/database/migrations/ "$DEPLOY_HOST:$DEPLOY_PATH/src/database/migrations/"
+rsync -az -e "$RSYNC_RSH" src/server/load.ts "$DEPLOY_HOST:$DEPLOY_PATH/src/server/load.ts"
 
 echo "[3/7] Install dependency produksi di VPS (tanpa build)"
-ssh "$DEPLOY_HOST" "cd $DEPLOY_PATH && bun install --frozen-lockfile --production"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "cd $DEPLOY_PATH && bun install --frozen-lockfile --production"
 
 echo "[4/7] Backup database sebelum migrasi"
-ssh "$DEPLOY_HOST" "BACKUP_REMOTE=\${BACKUP_REMOTE:?} /usr/local/bin/juanda-backup"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "BACKUP_REMOTE=\${BACKUP_REMOTE:-r2:juandaartstone/database} /usr/local/bin/juanda-backup"
 
 echo "[5/7] Migrasi (forward-only)"
-ssh "$DEPLOY_HOST" "cd $DEPLOY_PATH && set -a && . /etc/juanda/juanda.env && set +a && bun run drizzle:migrate"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "cd $DEPLOY_PATH && set -a && . $DEPLOY_PATH/.env && set +a && bun run drizzle:migrate"
 
 echo "[6/7] Restart service"
-ssh "$DEPLOY_HOST" "sudo systemctl restart juanda-app"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "sudo systemctl restart juanda-app"
 
 echo "[7/7] Health check"
 for i in 1 2 3 4 5 6 7 8 9 10; do
-  if ssh "$DEPLOY_HOST" "curl -fsS http://127.0.0.1:$PORT/api/v1/health >/dev/null"; then
+  if ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "curl -fsS http://127.0.0.1:$PORT/api/v1/health >/dev/null"; then
     echo "OK: deploy selesai."
     exit 0
   fi

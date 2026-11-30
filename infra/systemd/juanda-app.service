@@ -5,13 +5,13 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=juanda
-Group=juanda
-WorkingDirectory=/srv/juanda/app
-EnvironmentFile=/etc/juanda/juanda.env
+User=drenzzz
+Group=drenzzz
+WorkingDirectory=/home/drenzzz/juandaartstone
+EnvironmentFile=/home/drenzzz/juandaartstone/.env
 Environment=NODE_ENV=production
 Environment=PORT=4422
-ExecStart=/usr/bin/node /srv/juanda/app/dist/server/index.mjs
+ExecStart=/usr/bin/node /home/drenzzz/juandaartstone/dist/server/index.mjs
 Restart=always
 RestartSec=3
 KillSignal=SIGTERM
@@ -19,7 +19,7 @@ TimeoutStopSec=15
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
-ReadWritePaths=/srv/juanda/app
+ReadWritePaths=/home/drenzzz/juandaartstone
 
 [Install]
 WantedBy=multi-user.target

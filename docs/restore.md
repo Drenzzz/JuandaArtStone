@@ -2,9 +2,12 @@
 
 Target RTO: **< 2 jam**.
 
-## 1. Ambil Backup dari Storage Eksternal
+## 1. Ambil Backup dari Cloudflare R2
+
+Set `BACKUP_REMOTE=r2:juandaartstone/database` terlebih dahulu:
 
 ```bash
+export BACKUP_REMOTE=r2:juandaartstone/database
 rclone ls "$BACKUP_REMOTE/daily"
 rclone copyto "$BACKUP_REMOTE/daily/juanda-<STAMP>.sql.gz" /tmp/juanda-restore.sql.gz
 ```
@@ -14,8 +17,8 @@ Jika file `.env` juga perlu dipulihkan:
 ```bash
 rclone copyto "$BACKUP_REMOTE/env/juanda-env-<STAMP>.gpg" /tmp/juanda-env.gpg
 gpg --batch --yes --pinentry-mode loopback --passphrase-file "$BACKUP_GPG_PASSPHRASE_FILE" \
-  --decrypt --output /etc/juanda/juanda.env /tmp/juanda-env.gpg
-chmod 600 /etc/juanda/juanda.env
+  --decrypt --output /home/drenzzz/juandaartstone/.env /tmp/juanda-env.gpg
+chmod 600 /home/drenzzz/juandaartstone/.env
 rm -f /tmp/juanda-env.gpg
 ```
 
@@ -23,7 +26,7 @@ rm -f /tmp/juanda-env.gpg
 
 ```bash
 sudo systemctl stop juanda-app
-set -a && . /etc/juanda/juanda.env && set +a
+set -a && . /home/drenzzz/juandaartstone/.env && set +a
 bash scripts/restore.sh /tmp/juanda-restore.sql.gz "$DATABASE_URL" --yes
 rm -f /tmp/juanda-restore.sql.gz
 ```
