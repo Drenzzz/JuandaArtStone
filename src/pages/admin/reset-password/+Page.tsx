@@ -66,11 +66,11 @@ export default function Page() {
           )}
           <div className="grid gap-1.5">
             <Label htmlFor="reset-pass">Kata Sandi Baru</Label>
-            <PasswordInput id="reset-pass" name="password" required minLength={12} />
+            <PasswordInput id="reset-pass" name="password" required minLength={8} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="reset-confirm">Konfirmasi Kata Sandi</Label>
-            <PasswordInput id="reset-confirm" name="confirmPassword" required minLength={12} />
+            <PasswordInput id="reset-confirm" name="confirmPassword" required minLength={8} />
           </div>
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? "Menyimpan..." : "Simpan Kata Sandi"}

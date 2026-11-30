@@ -161,7 +161,7 @@ export function AccountSettingsSection() {
               id="pw-new"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              minLength={12}
+              minLength={8}
               required
             />
           </div>
@@ -171,7 +171,7 @@ export function AccountSettingsSection() {
               id="pw-confirm"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              minLength={12}
+              minLength={8}
               required
             />
           </div>

@@ -55,7 +55,7 @@ export default function Page() {
             id="login-password"
             name="password"
             required
-            minLength={12}
+            minLength={8}
             autoComplete="current-password"
           />
         </div>
