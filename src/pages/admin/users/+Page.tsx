@@ -216,7 +216,7 @@ export default function Page() {
                 <Input id="u-email" name="email" type="email" required />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="u-pass">Kata Sandi (min 12 karakter)</Label>
+                <Label htmlFor="u-pass">Kata Sandi (min 8 karakter)</Label>
                 <PasswordInput id="u-pass" name="password" minLength={12} required />
               </div>
               <div className="grid gap-1.5">

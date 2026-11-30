@@ -41,8 +41,8 @@ export function AccountSettingsSection() {
     ev.preventDefault();
     setPwMsg("");
     setPwErr("");
-    if (newPassword.length < 12) {
-      setPwErr("Kata sandi baru minimal 12 karakter.");
+    if (newPassword.length < 8) {
+      setPwErr("Kata sandi baru minimal 8 karakter.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -120,7 +120,7 @@ export function AccountSettingsSection() {
         <div className="shrink-0 lg:w-72">
           <h2 className="text-base font-semibold text-foreground">Keamanan &amp; Kata Sandi</h2>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Gunakan minimal 12 karakter untuk menjaga keamanan akses admin.
+            Gunakan minimal 8 karakter untuk menjaga keamanan akses admin.
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export function AccountSettingsSection() {
                     newPassword.length >= 12 ? "text-secondary" : "text-muted-foreground"
                   }`}
                 >
-                  {newPassword.length}/12 karakter
+                  {newPassword.length}/8 karakter
                 </span>
               )}
             </div>

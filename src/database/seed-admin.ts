@@ -12,8 +12,8 @@ const email = process.env.ADMIN_INITIAL_EMAIL ?? "admin@juandaartstone.com";
 const password = process.env.ADMIN_INITIAL_PASSWORD ?? "ChangeMe!12chars-min";
 const name = process.env.ADMIN_INITIAL_NAME ?? "Juanda";
 
-if (password.length < 12) {
-  console.error("Password admin kurang dari 12 karakter. Atur ADMIN_INITIAL_PASSWORD.");
+if (password.length < 8) {
+  console.error("Password admin kurang dari 8 karakter. Atur ADMIN_INITIAL_PASSWORD.");
   process.exit(1);
 }
 

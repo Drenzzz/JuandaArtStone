@@ -37,11 +37,11 @@ bun run build
 bash scripts/security-check.sh
 
 echo "[2/7] Kirim artifact"
-ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "mkdir -p $DEPLOY_PATH/src/database/migrations $DEPLOY_PATH/src/server"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "mkdir -p $DEPLOY_PATH/src/database $DEPLOY_PATH/src/server"
 rsync -az -e "$RSYNC_RSH" --delete dist/ "$DEPLOY_HOST:$DEPLOY_PATH/dist/"
 rsync -az -e "$RSYNC_RSH" package.json bun.lock drizzle.config.ts "$DEPLOY_HOST:$DEPLOY_PATH/"
-rsync -az -e "$RSYNC_RSH" --delete src/database/migrations/ "$DEPLOY_HOST:$DEPLOY_PATH/src/database/migrations/"
-rsync -az -e "$RSYNC_RSH" src/server/load.ts "$DEPLOY_HOST:$DEPLOY_PATH/src/server/load.ts"
+rsync -az -e "$RSYNC_RSH" --delete src/database/ "$DEPLOY_HOST:$DEPLOY_PATH/src/database/"
+rsync -az -e "$RSYNC_RSH" --delete src/server/ "$DEPLOY_HOST:$DEPLOY_PATH/src/server/"
 
 echo "[3/7] Install dependency produksi di VPS (tanpa build)"
 ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "cd $DEPLOY_PATH && bun install --frozen-lockfile --production"

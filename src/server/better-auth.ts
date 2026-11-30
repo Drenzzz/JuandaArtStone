@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { dbPostgres } from "../database/drizzle/db";
 import * as authSchema from "../database/drizzle/schema/auth";
 import { env } from "./env";
+import { sendMail } from "./mailer";
 
 function getDrizzleDb(_runtime?: RuntimeAdapter) {
   return dbPostgres();
@@ -17,27 +18,10 @@ function getDatabase(_runtime?: RuntimeAdapter): BetterAuthOptions["database"] {
 }
 
 export async function sendResetEmail({ user, url }: { user: { email: string; name?: string }; url: string }) {
-  const apiKey = env.RESEND_API_KEY?.trim();
-  const from = env.MAIL_FROM?.trim() || "noreply@juandaartstone.com";
-  if (!apiKey || apiKey === "re_your-key") {
-    if (process.env.NODE_ENV !== "production") {
-      console.info(`[auth:reset-password] dev link for ${user.email}: ${url}`);
-    }
-    return;
-  }
-
-  await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [user.email],
-      subject: "Reset Kata Sandi — Juanda Art Stone",
-      text: `Halo ${user.name ?? "Admin"},\n\nGunakan tautan berikut untuk mengatur ulang kata sandi Anda:\n${url}\n\nAbaikan email ini jika Anda tidak memintanya.`,
-    }),
+  await sendMail({
+    to: user.email,
+    subject: "Reset Kata Sandi — Juanda Art Stone",
+    text: `Halo ${user.name ?? "Admin"},\n\nGunakan tautan berikut untuk mengatur ulang kata sandi Anda:\n${url}\n\nAbaikan email ini jika Anda tidak memintanya.`,
   });
 }
 
@@ -63,7 +47,7 @@ export function getAuthConfig(runtime?: RuntimeAdapter): BetterAuthOptions {
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
-      minPasswordLength: 12,
+      minPasswordLength: 8,
       sendResetPassword: sendResetEmail,
     },
     advanced: {

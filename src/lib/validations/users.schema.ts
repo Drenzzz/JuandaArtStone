@@ -3,7 +3,7 @@ import { z } from "zod";
 export const userCreateSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi").max(120),
   email: z.string().email("Email tidak valid").toLowerCase(),
-  password: z.string().min(12, "Kata sandi minimal 12 karakter").max(128),
+  password: z.string().min(8, "Kata sandi minimal 8 karakter").max(128),
   role: z.enum(["ADMIN", "STAF"]).default("STAF"),
 });
 

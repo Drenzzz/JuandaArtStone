@@ -20,8 +20,8 @@ export default function Page() {
     const form = new FormData(ev.currentTarget);
     const password = formString(form, "password");
     const confirm = formString(form, "confirmPassword");
-    if (password.length < 12) {
-      setError("Kata sandi minimal 12 karakter.");
+    if (password.length < 8) {
+      setError("Kata sandi minimal 8 karakter.");
       return;
     }
     if (password !== confirm) {
@@ -46,7 +46,7 @@ export default function Page() {
   return (
     <AuthShell
       title="Atur Ulang Kata Sandi"
-      subtitle="Masukkan kata sandi baru minimal 12 karakter."
+      subtitle="Masukkan kata sandi baru minimal 8 karakter."
     >
       {done ? (
         <div className="flex flex-col gap-4">
