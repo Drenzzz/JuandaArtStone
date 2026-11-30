@@ -4,13 +4,17 @@
 # Env: DEPLOY_HOST (wajib), DEPLOY_PORT (default 22), DEPLOY_PATH (default /home/drenzzz/juandaartstone), PORT (default 4422)
 set -euo pipefail
 
-: "${DEPLOY_HOST:?DEPLOY_HOST wajib, mis. drenzzz@103.155.224.225}"
-DEPLOY_PORT="${DEPLOY_PORT:-22}"
+: "${DEPLOY_HOST:?DEPLOY_HOST wajib, mis. juanda atau drenzzz@103.155.224.225}"
+DEPLOY_PORT="${DEPLOY_PORT:-}"
 DEPLOY_PATH="${DEPLOY_PATH:-/home/drenzzz/juandaartstone}"
 PORT="${PORT:-4422}"
 TAG="${1:-}"
-SSH_OPTS=(-p "$DEPLOY_PORT")
-RSYNC_RSH="ssh -p $DEPLOY_PORT"
+SSH_OPTS=()
+RSYNC_RSH="ssh"
+if [ -n "$DEPLOY_PORT" ]; then
+  SSH_OPTS=(-p "$DEPLOY_PORT")
+  RSYNC_RSH="ssh -p $DEPLOY_PORT"
+fi
 
 cd "$(dirname "$0")/.."
 SRC="$PWD"
@@ -42,7 +46,7 @@ echo "[3/7] Install dependency produksi di VPS (tanpa build)"
 ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "cd $DEPLOY_PATH && bun install --frozen-lockfile --production"
 
 echo "[4/7] Backup database sebelum migrasi"
-ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "BACKUP_REMOTE=\${BACKUP_REMOTE:-r2:juandaartstone/database} /usr/local/bin/juanda-backup"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "if rclone listremotes | grep -q '^r2:'; then BACKUP_REMOTE=\${BACKUP_REMOTE:-r2:juandaartstone/database} /usr/local/bin/juanda-backup; else echo 'PERINGATAN: remote rclone r2 belum dikonfigurasi, backup dilewati.'; fi"
 
 echo "[5/7] Migrasi (forward-only)"
 ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "cd $DEPLOY_PATH && set -a && . $DEPLOY_PATH/.env && set +a && bun run drizzle:migrate"

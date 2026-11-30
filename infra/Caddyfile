@@ -1,15 +1,14 @@
 {
 	auto_https off
-	servers {
-		trusted_proxies static 10.1.1.0/21 127.0.0.1/32
-	}
 }
 
 http://www.juandaartstone.com {
 	redir https://juandaartstone.com{uri} 308
 }
 
-http://juandaartstone.com {
+http://juandaartstone.com, http://juanda.drenzzz.com {
 	encode zstd gzip
-	reverse_proxy 127.0.0.1:4422
+	reverse_proxy 127.0.0.1:4422 {
+		trusted_proxies 10.1.1.0/21 127.0.0.1/32
+	}
 }
