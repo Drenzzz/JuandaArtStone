@@ -37,6 +37,7 @@ bun run build
 bash scripts/security-check.sh
 
 echo "[2/7] Kirim artifact"
+ssh "${SSH_OPTS[@]}" "$DEPLOY_HOST" "mkdir -p $DEPLOY_PATH/src/database/migrations $DEPLOY_PATH/src/server"
 rsync -az -e "$RSYNC_RSH" --delete dist/ "$DEPLOY_HOST:$DEPLOY_PATH/dist/"
 rsync -az -e "$RSYNC_RSH" package.json bun.lock drizzle.config.ts "$DEPLOY_HOST:$DEPLOY_PATH/"
 rsync -az -e "$RSYNC_RSH" --delete src/database/migrations/ "$DEPLOY_HOST:$DEPLOY_PATH/src/database/migrations/"
