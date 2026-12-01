@@ -128,7 +128,7 @@ export default function Page() {
               Kelola akses dashboard internal untuk ADMIN dan STAF.
             </p>
           </div>
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
+          <Button onClick={() => setCreateOpen(true)}>
             <IconPlus className="size-4" />
             Tambah Pengguna
           </Button>

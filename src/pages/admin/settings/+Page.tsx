@@ -146,7 +146,6 @@ export default function Page() {
 
           <Button
             type="button"
-            size="sm"
             variant="outline"
             nativeButton={false}
             render={<a href="/contact" target="_blank" rel="noopener noreferrer" />}

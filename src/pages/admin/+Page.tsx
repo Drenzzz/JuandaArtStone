@@ -61,14 +61,14 @@ export default function Page() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a href="/admin/products" className={cn(buttonVariants({ variant: "default", size: "sm" }))}>
+            <a href="/admin/products" className={cn(buttonVariants({ variant: "default" }))}>
               <IconPlus className="size-4" />
               Kelola Produk
             </a>
-            <a href="/admin/articles" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            <a href="/admin/articles" className={cn(buttonVariants({ variant: "outline" }))}>
               Kelola Artikel
             </a>
-            <a href="/admin/inquiries" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            <a href="/admin/inquiries" className={cn(buttonVariants({ variant: "outline" }))}>
               <IconMessage className="size-4" />
               Lihat Inquiries
             </a>

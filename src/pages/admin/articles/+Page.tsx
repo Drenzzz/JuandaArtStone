@@ -207,11 +207,11 @@ export default function Page() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setCatOpen(true)}>
+            <Button type="button" variant="outline" onClick={() => setCatOpen(true)}>
               <IconCategory data-icon="inline-start" className="size-4" />
               Kelola Kategori
             </Button>
-            <Button type="button" size="sm" onClick={handleOpenCreate}>
+            <Button type="button" onClick={handleOpenCreate}>
               <IconPlus data-icon="inline-start" className="size-4" />
               Tambah Artikel
             </Button>
