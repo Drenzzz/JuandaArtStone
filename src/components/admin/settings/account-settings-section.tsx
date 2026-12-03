@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePageContext } from "vike-react/usePageContext";
 import { authClient } from "../../../lib/auth-client";
+import { apiPost } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
@@ -21,6 +22,19 @@ export function AccountSettingsSection() {
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+  const [testingEmail, setTestingEmail] = useState(false);
+
+  async function handleTestEmail() {
+    setTestingEmail(true);
+    try {
+      const res = await apiPost<{ sentTo: string }>("/api/v1/admin/settings/test-email", {});
+      toast.success(`Email uji terkirim ke ${res.sentTo}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengirim email uji.");
+    } finally {
+      setTestingEmail(false);
+    }
+  }
 
   const initials = getUserInitials(currentUser?.name);
 
@@ -175,9 +189,22 @@ export function AccountSettingsSection() {
               required
             />
           </div>
-          <Button type="submit" disabled={pwSaving} size="sm" variant="outline" className="mt-1 w-fit">
-            {pwSaving ? "Memproses..." : "Perbarui Kata Sandi"}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button type="submit" disabled={pwSaving} size="sm" variant="outline" className="w-fit">
+              {pwSaving ? "Memproses..." : "Perbarui Kata Sandi"}
+            </Button>
+            {currentUser?.role === "ADMIN" && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={testingEmail}
+                onClick={handleTestEmail}
+              >
+                {testingEmail ? "Mengirim..." : "Tes Kirim Email"}
+              </Button>
+            )}
+          </div>
         </form>
       </section>
     </div>

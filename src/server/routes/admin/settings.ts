@@ -1,9 +1,11 @@
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { dbPostgres } from "../../../database/drizzle/db";
+import { user } from "../../../database/drizzle/schema/auth";
 import { businessSettings } from "../../../database/drizzle/schema/products";
 import { settingsUpdateSchema } from "../../../lib/validations/settings.schema";
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from "../../../lib/whatsapp";
+import { sendMail } from "../../mailer";
 import { requirePermission } from "../../permissions";
 import type { AdminEnv } from "./core";
 
@@ -93,6 +95,34 @@ export function createAdminSettingsRouter(): Hono<AdminEnv> {
       .returning();
 
     return c.json({ data: updated });
+  });
+
+  router.post("/test-email", async (c) => {
+    const auth = c.get("auth");
+    const denied = requirePermission("settings:write", auth.role);
+    if (denied) return denied;
+
+    const db = dbPostgres();
+    const [u] = await db
+      .select({ email: user.email, name: user.name })
+      .from(user)
+      .where(eq(user.id, auth.userId))
+      .limit(1);
+    if (!u?.email) {
+      return c.json({ error: { code: "NOT_FOUND", message: "Email admin tidak ditemukan" } }, 404);
+    }
+
+    try {
+      await sendMail({
+        to: u.email,
+        subject: "Tes Pengiriman Email - Juanda Art Stone",
+        text: `Halo ${u.name ?? "Admin"},\n\nKonfigurasi pengiriman email Juanda Art Stone berhasil dan siap digunakan.`,
+      });
+    } catch {
+      return c.json({ error: { code: "INTERNAL_ERROR", message: "Gagal mengirim email uji" } }, 502);
+    }
+
+    return c.json({ data: { sentTo: u.email } });
   });
 
   return router;

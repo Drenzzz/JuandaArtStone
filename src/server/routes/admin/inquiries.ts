@@ -4,7 +4,8 @@ import { z } from "zod";
 import { dbPostgres } from "../../../database/drizzle/db";
 import { inquiries, media, productImages, products } from "../../../database/drizzle/schema/products";
 import { mediaUrl } from "../../../lib/cdn";
-import { inquiryStatusSchema } from "../../../lib/validations/inquiries.schema";
+import { inquiryReplyEmailSchema, inquiryStatusSchema } from "../../../lib/validations/inquiries.schema";
+import { sendMail } from "../../mailer";
 import type { AdminEnv } from "./core";
 
 export function createAdminInquiriesRouter(): Hono<AdminEnv> {
@@ -212,6 +213,59 @@ export function createAdminInquiriesRouter(): Hono<AdminEnv> {
     if (!updated) {
       return c.json({ error: { code: "NOT_FOUND", message: "Inquiry tidak ditemukan" } }, 404);
     }
+    return c.json({ data: updated });
+  });
+
+  router.post("/:id/reply-email", async (c) => {
+    const id = c.req.param("id");
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: { code: "VALIDATION_ERROR", message: "Body JSON tidak valid" } }, 422);
+    }
+    const parsed = inquiryReplyEmailSchema.safeParse(body);
+    if (!parsed.success) {
+      return c.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Subjek dan pesan balasan tidak valid",
+            details: parsed.error.flatten().fieldErrors,
+          },
+        },
+        422,
+      );
+    }
+
+    const db = dbPostgres();
+    const [row] = await db.select().from(inquiries).where(eq(inquiries.id, id)).limit(1);
+    if (!row) {
+      return c.json({ error: { code: "NOT_FOUND", message: "Inquiry tidak ditemukan" } }, 404);
+    }
+    if (!row.email) {
+      return c.json(
+        { error: { code: "VALIDATION_ERROR", message: "Pengirim tidak mencantumkan alamat email" } },
+        422,
+      );
+    }
+
+    try {
+      await sendMail({
+        to: row.email,
+        subject: parsed.data.subject,
+        text: parsed.data.message,
+      });
+    } catch {
+      return c.json({ error: { code: "INTERNAL_ERROR", message: "Gagal mengirim email balasan" } }, 502);
+    }
+
+    const [updated] = await db
+      .update(inquiries)
+      .set({ status: "replied" })
+      .where(eq(inquiries.id, id))
+      .returning();
+
     return c.json({ data: updated });
   });
 

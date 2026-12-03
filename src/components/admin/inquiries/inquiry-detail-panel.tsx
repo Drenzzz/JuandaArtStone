@@ -6,11 +6,14 @@ import {
   IconChevronRight,
   IconCopy,
   IconExternalLink,
+  IconMail,
   IconMailOpened,
   IconPhotoOff,
   IconTrash,
 } from "@tabler/icons-react";
 import { cn } from "cn";
+import { apiPost } from "../../../lib/api-client";
+import { toast } from "../../../lib/toast";
 import { buildWhatsappUrl } from "../../../lib/whatsapp";
 import { Button } from "../../ui/button";
 import { Label } from "../../ui/label";
@@ -102,6 +105,27 @@ export function InquiryDetailPanel({
 }) {
   const [replyText, setReplyText] = useState("");
   const [activeTemplateId, setActiveTemplateId] = useState("default");
+  const [sendingEmail, setSendingEmail] = useState(false);
+
+  async function handleSendEmailReply() {
+    if (!item?.email || !replyText.trim()) return;
+    setSendingEmail(true);
+    try {
+      const subject = item.productName
+        ? `Balasan Pertanyaan ${item.productName} - Juanda Art Stone`
+        : "Balasan Pertanyaan - Juanda Art Stone";
+      await apiPost(`/api/v1/admin/inquiries/${item.id}/reply-email`, {
+        subject,
+        message: replyText.trim(),
+      });
+      onChangeStatus(item.id, "replied");
+      toast.success(`Email balasan terkirim ke ${item.email}.`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Gagal mengirim email balasan.");
+    } finally {
+      setSendingEmail(false);
+    }
+  }
 
   useEffect(() => {
     if (item) {
@@ -361,29 +385,43 @@ export function InquiryDetailPanel({
             <span className="text-[11px] tabular-nums text-muted-foreground">
               {replyText.length} karakter · Otomatis menandai status menjadi Dibalas
             </span>
-            {waHref ? (
-              <Button
-                type="button"
-                size="sm"
-                nativeButton={false}
-                className="bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                render={
-                  <a
-                    href={waHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => onChangeStatus(item.id, "replied")}
-                  />
-                }
-              >
-                <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
-                Buka di WhatsApp
-              </Button>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Nomor telepon tidak valid untuk tautan wa.me.
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {item.email && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={sendingEmail || !replyText.trim()}
+                  onClick={handleSendEmailReply}
+                >
+                  <IconMail data-icon="inline-start" className="size-4" />
+                  {sendingEmail ? "Mengirim..." : "Kirim Email"}
+                </Button>
+              )}
+              {waHref ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  nativeButton={false}
+                  className="bg-secondary text-secondary-foreground hover:bg-secondary/90"
+                  render={
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => onChangeStatus(item.id, "replied")}
+                    />
+                  }
+                >
+                  <IconBrandWhatsapp data-icon="inline-start" className="size-4" />
+                  Buka di WhatsApp
+                </Button>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Nomor telepon tidak valid untuk tautan wa.me.
+                </span>
+              )}
+            </div>
           </div>
         </div>
       </div>

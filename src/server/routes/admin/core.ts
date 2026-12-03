@@ -17,6 +17,8 @@ import {
 import { userCreateSchema, userUpdateSchema } from "../../../lib/validations/users.schema";
 import { getAuthConfig } from "../../better-auth";
 import { getAuth } from "../../better-auth-handler";
+import { sendMail } from "../../mailer";
+import { getSiteUrl } from "../../../lib/seo";
 import { requirePermission, type AuthSession } from "../../permissions";
 
 export type AdminEnv = {
@@ -233,6 +235,12 @@ export function createAdminCoreRouter(): Hono<AdminEnv> {
       });
       return u;
     });
+
+    void sendMail({
+      to: created.email,
+      subject: "Akun Staf Juanda Art Stone Aktif",
+      text: `Halo ${created.name},\n\nAkun staf Anda telah dibuat untuk panel admin Juanda Art Stone.\nSilakan masuk melalui: ${getSiteUrl()}/admin/login\n\nGunakan kata sandi yang diberikan oleh Admin atau klik Lupa kata sandi untuk mengatur ulang.`,
+    }).catch(() => {});
 
     return c.json({ data: created }, 201);
   });

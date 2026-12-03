@@ -13,4 +13,8 @@ export const inquiryCreateSchema = z.object({
 export const inquiryStatusSchema = z.object({
   status: z.enum(["new", "read", "replied", "archived"]),
 });
+export const inquiryReplyEmailSchema = z.object({
+  subject: z.string().trim().min(1, "Subjek wajib diisi").max(160),
+  message: z.string().trim().min(1, "Isi balasan wajib diisi").max(5000),
+});
 export type InquiryCreate = z.infer<typeof inquiryCreateSchema>;

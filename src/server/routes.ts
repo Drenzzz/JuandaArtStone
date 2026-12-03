@@ -5,6 +5,8 @@ import { inquiries, products } from "../database/drizzle/schema/products";
 import { inquiryCreateSchema } from "../lib/validations/inquiries.schema";
 import { csrfCookieHeader, csrfTokenFromRequest, newCsrfToken } from "./csrf";
 import { checkRateLimit, ipHash } from "./rate-limit";
+import { sendMail } from "./mailer";
+import { getSiteUrl } from "../lib/seo";
 
 const MIN_SUBMIT_MS = 3000;
 
@@ -103,6 +105,24 @@ export const createInquiryHandler: UniversalHandler = enhance(
           ipHash: hash,
         })
         .returning();
+
+      const notifyTo = process.env.INQUIRY_NOTIFY_EMAIL?.trim() || "info@juandaartstone.com";
+      void sendMail({
+        to: notifyTo,
+        subject: `Pertanyaan Baru dari ${d.name} - Juanda Art Stone`,
+        text: [
+          `Nama: ${d.name}`,
+          `Telepon/WA: ${d.phone}`,
+          ...(d.email ? [`Email: ${d.email}`] : []),
+          `Halaman asal: ${d.sourcePath}`,
+          "",
+          "Pesan:",
+          d.message,
+          "",
+          `Buka panel admin: ${getSiteUrl()}/admin/inquiries`,
+        ].join("\n"),
+      }).catch(() => {});
+
       return json({ data: row }, 201);
     } catch {
       return err("INTERNAL_ERROR", "Gagal menyimpan pertanyaan", 500);

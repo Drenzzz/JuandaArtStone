@@ -4,6 +4,7 @@ import { ADMIN_ONLY_PERMISSIONS, can, requirePermission, type Role } from "./per
 import { createAdminCategoriesRouter } from "./routes/admin/categories";
 import { createAdminContentRouter } from "./routes/admin/content";
 import { createAdminCoreRouter, type AdminEnv } from "./routes/admin/core";
+import { createAdminInquiriesRouter } from "./routes/admin/inquiries";
 import { createAdminMediaRouter } from "./routes/admin/media";
 import { createAdminSettingsRouter } from "./routes/admin/settings";
 
@@ -14,6 +15,7 @@ function appAs(role: Role) {
     await next();
   });
   app.route("/settings", createAdminSettingsRouter());
+  app.route("/inquiries", createAdminInquiriesRouter());
   app.route("/media", createAdminMediaRouter());
   app.route("/categories", createAdminCategoriesRouter());
   app.route("/", createAdminCoreRouter());
@@ -64,6 +66,7 @@ describe("RBAC permission matrix (GAP-01)", () => {
     ["POST users", "POST", "/users"],
     ["PATCH users", "PATCH", `/users/${ID}`],
     ["DELETE users", "DELETE", `/users/${ID}`],
+    ["POST settings test-email", "POST", "/settings/test-email"],
   ];
 
   for (const [label, method, path] of forbiddenForStaf) {
@@ -78,5 +81,14 @@ describe("RBAC permission matrix (GAP-01)", () => {
     // Body tidak valid berhenti di validasi sebelum menyentuh DB.
     const r = await status("ADMIN", "PATCH", "/settings", { whatsappNumber: 123 });
     expect(r.status).not.toBe(403);
+  });
+
+  it("POST /inquiries/:id/reply-email menolak payload kosong dengan 422 VALIDATION_ERROR", async () => {
+    const r = await status("STAF", "POST", `/inquiries/${ID}/reply-email`, {
+      subject: "",
+      message: "",
+    });
+    expect(r.status).toBe(422);
+    expect(r.json?.error?.code).toBe("VALIDATION_ERROR");
   });
 });
