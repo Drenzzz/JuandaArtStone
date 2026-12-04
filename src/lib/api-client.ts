@@ -13,6 +13,29 @@ export class ApiError extends Error {
   }
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  categoryId: "Kategori",
+  title: "Judul",
+  name: "Nama Produk",
+  slug: "Slug URL",
+  shortDescriptionHtml: "Ringkasan Singkat",
+  descriptionHtml: "Deskripsi Lengkap",
+  bodyHtml: "Isi Artikel",
+  year: "Tahun",
+  location: "Lokasi",
+};
+
+export function formatApiError(err: unknown): string {
+  if (!(err instanceof ApiError)) {
+    return err instanceof Error ? err.message : "Permintaan gagal diproses";
+  }
+  if (!err.details) return err.message;
+  const parts = Object.entries(err.details)
+    .filter(([, msgs]) => Array.isArray(msgs) && msgs.length > 0)
+    .map(([field, msgs]) => `${FIELD_LABELS[field] ?? field}: ${msgs[0]}`);
+  return parts.length > 0 ? `${err.message} (${parts.join("; ")})` : err.message;
+}
+
 async function ensureCsrfToken(): Promise<string> {
   const existing = readCsrfCookie();
   if (existing) return existing;

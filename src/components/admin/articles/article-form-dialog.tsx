@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { IconChevronDown, IconWorld } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { apiPatch, apiPost } from "../../../lib/api-client";
+import { apiPatch, apiPost, formatApiError } from "../../../lib/api-client";
 import { toast } from "../../../lib/toast";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
@@ -122,7 +122,19 @@ export function ArticleFormDialog({
             : "Draft artikel disimpan.",
       );
     },
-    onError: (err: Error) => setErrMsg(err.message),
+    onError: (err: Error) => setErrMsg(formatApiError(err)),
+  });
+
+  function submitForm(publishAfterCreate: boolean) {
+    setErrMsg("");
+    if (!categoryId) {
+      setErrMsg("Kategori artikel wajib dipilih. Jika belum ada, klik Kelola Kategori.");
+      return;
+    }
+    saveMutation.mutate(publishAfterCreate);
+  }
+
+  const _unused = ({
   });
 
   function requestClose(nextOpen: boolean) {
@@ -160,8 +172,7 @@ export function ArticleFormDialog({
             id="article-form"
             onSubmit={(e) => {
               e.preventDefault();
-              setErrMsg("");
-              saveMutation.mutate(false);
+              submitForm(false);
             }}
             className="flex-1 overflow-y-auto px-6 py-5"
           >
@@ -268,7 +279,7 @@ export function ArticleFormDialog({
                     }}
                   >
                     <SelectTrigger className="w-full">
-                      <SelectValue />
+                      <SelectValue placeholder="Pilih kategori artikel..." />
                     </SelectTrigger>
                     <SelectContent>
                       {activeCategories.map((c) => (
@@ -368,10 +379,7 @@ export function ArticleFormDialog({
                 <Button
                   type="button"
                   disabled={saveMutation.isPending || !title.trim() || !slug.trim()}
-                  onClick={() => {
-                    setErrMsg("");
-                    saveMutation.mutate(true);
-                  }}
+                  onClick={() => submitForm(true)}
                 >
                   <IconWorld data-icon="inline-start" className="size-4" />
                   Simpan &amp; Terbitkan
