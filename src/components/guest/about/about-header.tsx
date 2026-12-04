@@ -42,7 +42,7 @@ export function AboutHeader({
                 </span>
               </nav>
 
-              <h1 className="font-serif text-3xl leading-[1.08] font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="min-w-0 break-words font-serif text-3xl leading-[1.08] font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
                 {title}
               </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#f0e6da]/90 sm:text-base">

@@ -89,8 +89,8 @@ export const messages = {
   },
   about: {
     title: "Tentang Juanda Art Stone",
-    subtitle: "Menyediakan batu alam dengan seleksi tekstur, ketebalan, dan potongan ukuran yang konsisten.",
-    processTitle: "Alur Konsultasi & Pemesanan",
+    subtitle: "Solusi Batu Alam untuk Kebutuhan Hunian dan Proyek",
+    processTitle: "Alur Konsultasi dan Pemesanan",
   },
   privacy: {
     title: "Kebijakan Privasi",

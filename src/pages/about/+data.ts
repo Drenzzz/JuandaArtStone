@@ -6,7 +6,7 @@ export async function data() {
   const settings = await getPublicBusinessSettings();
   const meta = buildMeta({
     title: `${t("about.title")} | ${settings.siteName}`,
-    description: settings.description || t("about.subtitle"),
+    description: `${t("about.subtitle")}. Penyedia batu alam Andesit dan Palimanan berpengalaman 5–10 tahun untuk hunian dan proyek di Jabodetabek.`,
     canonicalPath: "/about",
   });
   const jsonLd = [
